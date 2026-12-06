@@ -1,3 +1,7 @@
+# 0.24.1 · 修复 Windows 安装包语言裁剪
+
+`0.24.0` 在 `electronLanguages` 中只列了 macOS 使用的下划线形式（`zh_CN`、`zh_TW`、`en_US`），导致 Windows 打包时将连字符命名的 `zh-CN.pak`、`zh-TW.pak`、`en-US.pak` 一并裁剪，打出的 Windows 包回退为英文界面。现同时保留两种命名并补充打包一致性测试，重新发布多端构建。
+
 # 0.24.0 · 常驻处理引擎与安装包瘦身
 
 **本地处理提速**

@@ -49,3 +49,11 @@ test('packaging: every entry in the packaged file list exists', () => {
   const missing = files.filter(name => !name.includes('*') && !existsSync(join(root, name)));
   assert.deepEqual(missing, []);
 });
+
+test('packaging: electronLanguages keeps both Windows .pak and macOS .lproj locales', () => {
+  const langs = json('package.json').build.electronLanguages;
+  if (!langs) return;
+  const set = new Set(langs.map(l => String(l).toLowerCase()));
+  for (const winLocale of ['en-us', 'zh-cn', 'zh-tw', 'ja', 'ko']) assert.ok(set.has(winLocale), `missing Windows locale ${winLocale}`);
+  for (const macLocale of ['en', 'zh_cn', 'zh_tw', 'ja', 'ko']) assert.ok(set.has(macLocale), `missing macOS locale ${macLocale}`);
+});

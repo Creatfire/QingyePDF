@@ -1,6 +1,6 @@
 {
   "name": "qingye-pdf",
-  "version": "0.24.0",
+  "version": "0.24.1",
   "description": "Local-first open-source PDF reader with tabs and annotations",
   "author": "Qingye PDF contributors",
   "license": "AGPL-3.0-only",
@@ -124,8 +124,11 @@
     ],
     "electronLanguages": [
       "en",
+      "en-US",
       "en_US",
+      "zh-CN",
       "zh_CN",
+      "zh-TW",
       "zh_TW",
       "ja",
       "ko"
@@ -177,7 +180,7 @@
       "artifactName": "QingyePDF-${version}-Setup-x64.${ext}"
     },
     "extraMetadata": {
-      "buildRevision": "0.24.0"
+      "buildRevision": "0.24.1"
     },
     "afterPack": "scripts/after-pack.cjs",
     "mac": {
