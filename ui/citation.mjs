@@ -2,6 +2,8 @@
 // the document itself, lets the user correct them, and writes BibTeX or a formatted reference.
 // Everything works offline; "look up online" sends only the DOI to doi.org and only on request.
 
+import { copyPlainText } from './dom-utils.mjs';
+
 const STORE_KEY = 'qingye.citations';
 export const TYPES = [['article', '期刊论文'], ['inproceedings', '会议论文'], ['book', '图书'], ['phdthesis', '学位论文'], ['techreport', '报告'], ['misc', '其他']];
 const clean = value => String(value ?? '').replace(/\s+/g, ' ').trim();
@@ -182,8 +184,7 @@ export function createCitations({ api, guard, status, notesFor, insertNotes }) {
     return detect({ info: meta.info || {}, items: content.items, pageHeight: first.getViewport({ scale: 1 }).height, text, name: s.name });
   }
   async function copy(text, done) {
-    try { await navigator.clipboard.writeText(text); }
-    catch { const area = document.createElement('textarea'); area.value = text; dialog.append(area); area.select(); document.execCommand('copy'); area.remove(); }
+    await copyPlainText(text, dialog);
     status(done);
   }
   $('citationDetect').onclick = () => guard(async () => { delete fields.find(f => f.dataset.field === 'key').dataset.edited; fill(await detectFrom(session)); status('已根据 PDF 内容重新识别引用信息'); });

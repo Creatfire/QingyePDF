@@ -5,7 +5,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { pdfBytes, digest, fingerprint, atomicWrite, samplePdf } = require('./core.cjs');
-const { runOffline, waitForAbort } = require('./offline.cjs');
+const { runOffline, waitForAbort, shutdownOffline } = require('./offline.cjs');
 const { spawn } = require('node:child_process');
 const { Recovery } = require('./recovery.cjs');
 const { createDiagnostics } = require('./diagnostics.cjs');
@@ -62,25 +62,20 @@ if(smoke||safety||benchmark)setTimeout(()=>fail('test-timeout',new Error('验证
 // Display language chosen in Settings (stored with the reading state); default Simplified Chinese.
 // Without a saved choice Chromium keeps the system locale, so "follow system" works in the renderer.
 // Automated test runs always use Simplified Chinese (their assertions are written against it).
+const isMac = process.platform === 'darwin';
+const normalizeWindowStyle = () => ({ style: 'windows', vibrancy: false });
+const preferencesPath = () => path.join(app.getPath('userData'), 'reading-state.json');
+let initialStateRaw = null, initialState = null;
+try { initialStateRaw = require('node:fs').readFileSync(preferencesPath(), 'utf8'); initialState = JSON.parse(initialStateRaw); } catch {}
 {
-  let saved = null;
-  try { saved = JSON.parse(require('node:fs').readFileSync(path.join(app.getPath('userData'), 'reading-state.json'), 'utf8')).language || null; } catch {}
+  let saved = typeof initialState?.language === 'string' ? initialState.language : null;
   if (smoke || safety || benchmark) saved = 'zh-CN';
   setLanguage(saved || 'zh-CN');
   if (saved) app.commandLine.appendSwitch('lang', chromiumLocale(getLanguage()));
 }
-// Window style: since 0.22 there is one interface on every platform. The 0.9.2 "Windows / MacOS"
-// choice is gone; each platform keeps only its native window buttons (traffic lights on a Mac, the
-// caption overlay elsewhere). A saved 0.9.2 choice is ignored.
-const isMac = process.platform === 'darwin';
-const normalizeWindowStyle = () => ({ style: 'windows', vibrancy: false });
-// Acrylic backgroundMaterial needs Windows 11 22H2 (build 22621) or later.
-const acrylicSupported = process.platform === 'win32' && Number(require('node:os').release().split('.')[2] || 0) >= 22621;
-let windowStyle = normalizeWindowStyle(null);
-{
-  try { windowStyle = normalizeWindowStyle(JSON.parse(require('node:fs').readFileSync(path.join(app.getPath('userData'), 'reading-state.json'), 'utf8')).windowStyle); } catch {}
-  if (smoke || safety || benchmark) windowStyle = normalizeWindowStyle({ style: 'windows' });
-}
+// Window style: since 0.22 there is one interface on every platform.
+let windowStyle = normalizeWindowStyle(initialState?.windowStyle);
+if (smoke || safety || benchmark) windowStyle = normalizeWindowStyle({ style: 'windows' });
 const relaunched = process.argv.includes('--qingye-relaunch');
 let finishingClose = false;
 let converterLifecycle;
@@ -137,7 +132,6 @@ let home = null;
 let preferenceQueue = Promise.resolve();
 const key = file => path.resolve(file).toLowerCase();
 const metadata = record => ({ id: record.id, name: record.name, path: record.path, state: record.state, kind: record.kind || 'pdf', ...(record.kind === 'markdown' ? { eol: record.eol, encoding: record.encoding } : {}) });
-const preferencesPath = () => path.join(app.getPath('userData'), 'reading-state.json');
 function persist() {
   const content = JSON.stringify(preferences, null, 2);
   preferenceQueue = preferenceQueue.catch(() => {}).then(async () => {
@@ -272,15 +266,14 @@ function command(name, data) { window?.webContents.send('command', name, data); 
 app.whenReady().then(async () => {
   if (!singleInstance) return;
   recovery=new Recovery(path.join(app.getPath('userData'),'recovery'));
-  // First-ever launch on this machine: the portable exe has just spent time
-  // extracting its runtime before our code could show anything.
-  const firstRun = await fs.readFile(preferencesPath()).then(() => false, error => error.code === 'ENOENT');
-  try { const data = JSON.parse(await fs.readFile(preferencesPath(), 'utf8')); if (data.schemaVersion === 1 && Array.isArray(data.recent)){preferences.recent = data.recent.filter(r => typeof r.path === 'string').slice(0, 30);if(typeof data.language==='string')preferences.language=data.language;if(data.windowStyle)preferences.windowStyle=normalizeWindowStyle(data.windowStyle);preferences.stamps=Array.isArray(data.stamps)?data.stamps.slice(0,100):[];preferences.officeUsed=data.officeUsed===true;Object.assign(preferences,workspaceIpc.normalizePreferences(data));if(Array.isArray(data.converterPresets))preferences.converterPresets=data.converterPresets.filter(p=>p&&typeof p==='object').slice(0,50);} } catch {}
+  // First-ever launch on this machine: reuse the single startup read of reading-state.json.
+  const firstRun = initialStateRaw === null;
+  { const data = initialState; if (data && data.schemaVersion === 1 && Array.isArray(data.recent)){preferences.recent = data.recent.filter(r => typeof r.path === 'string').slice(0, 30);if(typeof data.language==='string')preferences.language=data.language;if(data.windowStyle)preferences.windowStyle=normalizeWindowStyle(data.windowStyle);preferences.stamps=Array.isArray(data.stamps)?data.stamps.slice(0,100):[];preferences.officeUsed=data.officeUsed===true;Object.assign(preferences,workspaceIpc.normalizePreferences(data));if(Array.isArray(data.converterPresets))preferences.converterPresets=data.converterPresets.filter(p=>p&&typeof p==='object').slice(0,50);} }
   // The window process serves ui/ and vendor/ over qingye://, and is cut off from the network
   // entirely (qingye-protocol.cjs).
   qingyeProtocol.installSession({ protocol, session, root: __dirname });
   // The window, its title bar, the application menu and the window controls (window-shell.cjs).
-  windowShell = createWindowShell({ T, command, fail, preferences, persist, normalizeWindowStyle, style: windowStyle, isMac, acrylicSupported,
+  windowShell = createWindowShell({ T, command, fail, preferences, persist, normalizeWindowStyle, style: windowStyle, isMac,
     offscreen: (smoke || safety) && !process.argv.includes('--markdown-smoke'),
     showOnReady: !smoke && !safety && !benchmark && !firstRunTest, relaunched, canClose: () => allowClose,
     hideOnClose: () => isMac && !smoke && !safety && !benchmark && !quitting && !windowShell.relaunchRequested() });
@@ -607,7 +600,7 @@ app.whenReady().then(async () => {
   handle('confirm-discard-edit',async name=>{const result=await dialog.showMessageBox(window,{type:'question',title:T('未应用的页面编辑'),message:name?TF('“{name}”的页面编辑尚未应用。是否放弃并继续？',{name:String(name).slice(0,200)}):T('当前页面编辑尚未应用。是否放弃并继续？'),buttons:[T('继续编辑'),T('放弃未应用内容')],defaultId:0,cancelId:0,noLink:true});return result.response===1;});
   handle('remember', async (id, state) => {const record=documents.get(id);if(record){remember(record, state); await persist();} });
   handle('close-document', async (id, state) => { const record = documents.get(id); if (!record) return; if (record.saving) throw new Error('正在保存，请稍后关闭。'); remember(record, state, { touch: false }); unwatchMarkdown(id);closedDocuments.set(id,record); documents.delete(id);await recovery.checkpoint(recovery.entries.filter(e=>e.id!==id),null); await persist().catch(error => console.warn('Reading state:', error.message)); });
-  ipcMain.on('finish-close', async event => { if (event.sender !== window.webContents || event.senderFrame !== window.webContents.mainFrame || finishingClose) return; finishingClose = true; await converterLifecycle?.shutdown(); await preferenceQueue.catch(() => {}); allowClose = true;
+  ipcMain.on('finish-close', async event => { if (event.sender !== window.webContents || event.senderFrame !== window.webContents.mainFrame || finishingClose) return; finishingClose = true; shutdownOffline(); await converterLifecycle?.shutdown(); await preferenceQueue.catch(() => {}); allowClose = true;
     // "Restart now" in Settings → Interface style. The portable exe runs from a temporary folder, so
     // restart the portable launcher instead; --qingye-relaunch restores the tabs that were just closed.
     if (windowShell.relaunchRequested() && !smoke && !safety && !benchmark) { const portable = process.env.PORTABLE_EXECUTABLE_FILE; app.relaunch(portable ? { execPath: portable, args: ['--qingye-relaunch'] } : { args: [...(app.isPackaged ? [] : [app.getAppPath()]), '--qingye-relaunch'] }); }
@@ -659,6 +652,7 @@ app.whenReady().then(async () => {
 app.on('window-all-closed', () => app.quit());
 // ⌘Q (and the Dock's Quit) closes for real; the red button only hides the window on macOS.
 app.on('before-quit', () => { quitting = true; });
+app.on('will-quit', () => shutdownOffline());
 app.on('activate', () => { if (window && !window.isDestroyed() && !window.isVisible()) window.show(); });
 app.on('before-quit', event => {
   if (!converterLifecycle?.busy) return;

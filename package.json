@@ -1,6 +1,6 @@
 {
   "name": "qingye-pdf",
-  "version": "0.23.3",
+  "version": "0.24.0",
   "description": "Local-first open-source PDF reader with tabs and annotations",
   "author": "Qingye PDF contributors",
   "license": "AGPL-3.0-only",
@@ -116,7 +116,19 @@
       "test/fixes013-smoke.cjs",
       "test/xodo014-smoke.cjs",
       "test/fixtures/remote-link.pdf",
-      "docs/**/*"
+      "docs/**/*",
+      "!vendor/pdfjs/**/*.map",
+      "!vendor/pdfjs/web/compressed.tracemonkey-pldi-09.*",
+      "!ui/sample-guide-touch.*",
+      "!docs/images/**/*"
+    ],
+    "electronLanguages": [
+      "en",
+      "en_US",
+      "zh_CN",
+      "zh_TW",
+      "ja",
+      "ko"
     ],
     "extraResources": [
       {
@@ -165,7 +177,7 @@
       "artifactName": "QingyePDF-${version}-Setup-x64.${ext}"
     },
     "extraMetadata": {
-      "buildRevision": "0.23.3"
+      "buildRevision": "0.24.0"
     },
     "afterPack": "scripts/after-pack.cjs",
     "mac": {

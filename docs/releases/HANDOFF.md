@@ -1,12 +1,17 @@
-# 青页 PDF 0.23.3 开发交接
+# 青页 PDF 0.24.0 开发交接
 
-基于 `homepage-mix-0.23`。发布标签 `v0.23.3` 由 GitHub Actions 构建 Windows 安装包与 ZIP、macOS arm64 与 Intel DMG、Android APK。`v0.23.0` 的桌面构建因 LibreOffice 26.2.6 官方地址失效而没有安装包；`v0.23.1` 的 Windows 测试在没有盘符的 file 链接上失败；`v0.23.2` 的 Windows 冒烟测试在移动矩形后超时，没有安装包。改动见 [更新记录](../history/CHANGELOG.md)。
+基于 `release-0.24`。发布标签 `v0.24.0` 由 GitHub Actions 构建 Windows 安装包与 ZIP、macOS arm64 与 Intel DMG、Android APK。`v0.23.0` 的桌面构建因 LibreOffice 26.2.6 官方地址失效而没有安装包；`v0.23.1` 的 Windows 测试在没有盘符的 file 链接上失败；`v0.23.2` 的 Windows 冒烟测试在移动矩形后超时，没有安装包。改动见 [更新记录](../history/CHANGELOG.md)。
 
 | 位置 | 作用 |
 |---|---|
-| `ui/home.mjs` | 首页：输入框、正在读、书架、笔记与摘录，缩略图和章节的采集 |
-| `home-ipc.cjs` | 首页数据：`home-feed`、缩略图（最多 30 张）、高亮缓存、笔记预览；数据在用户数据目录的 `home/` |
-| `ui/library.mjs` | 新增 `withPdf`：在打开的标签或文件上运行一段读取逻辑，首页读高亮和全库索引共用 |
+| `offline.cjs` | 常驻 Worker 进程池：`--daemon` 行协议、空闲回收（最多 2 个、120 秒）、`shutdownOffline` 在关闭/退出时回收 |
+| `backend/worker.py` | `--daemon` 模式：stdin 固定 UTF-8（Windows 中文用户名）、按行收任务、进度走 stderr、每 10 个任务 `gc.collect()` |
+| `main.cjs`、`window-shell.cjs` | 启动只读一次 `reading-state.json`；移除 acrylic/自绘标题栏的死代码 |
+| `qingye-protocol.cjs` | `ui/` 与 `vendor/` 响应内存缓存（合计 24 MB、单文件 4 MB） |
+| `ui/app.mjs`、`ui/i18n/i18n.mjs` | 样式按需加载并保持原层叠顺序；标签栏按签名重建；批注脏检查缓存；简体中文跳过翻译遍历 |
+| `ui/dom-utils.mjs`、`ui/markdown/options.mjs` | 从 parser/编辑器拆出的轻量共享助手，启动不再拉入 markdown-it/KaTeX/hljs |
+| `scripts/prepare-pdfjs.mjs`、`package.json` | PDF.js 裁剪（map、示例、语言）与 `electronLanguages`；app.asar 约 30 MB → 17 MB |
+| `scripts/build-backend.sh` / `.ps1` | PyInstaller 排除无用模块，删除 mupdf-devel 与 `__pycache__` |
 
 ## 0.21.0 的交接内容
 
@@ -30,9 +35,9 @@
 - **Windows 上普通用户权限下的 `msiexec /a`**：CI 运行环境通常有管理员权限，测不出来；开发机上也没有 Windows。需要在普通账户的 Windows 上实际试一次。
 - **经系统代理下载**：下载走 Chromium 网络栈，应当使用系统代理，但没有在代理环境测试。
 - 钥匙串口令框：要配置 Developer ID 证书和公证才会消失，未配置时仍然存在。
-- 标题栏毛玻璃效果和 macOS 红色按钮的新行为没有人工确认。
+- 标题栏毛玻璃代码已在 0.24.0 移除；macOS 红色按钮的行为没有人工确认。
 - 新增界面文字的英、繁、日、韩译文没有母语者校对。
-- 安卓未构建（版本号仍为 0.18.0）。
+- 安卓 APK 由发布流程构建（versionCode 2400）；常驻 Worker 进程池在安卓上不适用（Pyodide 路径不变），真机安装验证以发布记录为准。
 
 ## 已知问题
 

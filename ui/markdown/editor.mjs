@@ -74,12 +74,8 @@ function rangeAt(root, start, end = start) {
   range.setEnd(root, root.childNodes.length);
   return range;
 }
-export function copyText(text) {
-  const area = document.createElement('textarea');
-  area.value = text; area.setAttribute('readonly', ''); area.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
-  document.body.append(area); area.select();
-  try { document.execCommand('copy'); } finally { area.remove(); }
-}
+import { writeClipboard } from '../dom-utils.mjs';
+export const copyText = text => writeClipboard({ text });
 
 // Marks which source characters appear as rendered text, for mapping clicks to source offsets.
 function visibleMask(src, kind) {

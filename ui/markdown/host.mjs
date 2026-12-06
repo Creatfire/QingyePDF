@@ -1,7 +1,7 @@
 // Markdown tabs inside Qingye: panel, outline sidebar, find & replace, external-change banner,
 // status pill, context menu, local images, links, printing, saving and state.
 import { menuItem, menuLabel, menuSep, menuKeys } from '../chrome.mjs';
-import { slug } from './parser.mjs';
+import { slug } from './options.mjs';
 import { countWords } from './commands.mjs';
 import { createTypora } from './typora-ui.mjs';
 import { parseSourceFragment } from '../source-links.mjs';

@@ -38,5 +38,24 @@ const enginePath=path.join(vendor,'build','pdf.mjs');
 await fs.writeFile(enginePath,patchPdfjs(await fs.readFile(enginePath,'utf8')));
 const viewerPath=path.join(vendor,'web','viewer.mjs');
 await fs.writeFile(viewerPath,patchViewer(await fs.readFile(viewerPath,'utf8')));
+// Strip debug source maps, sample demo PDF, and unused locales from packaged pdf.js.
+for (const sub of ['build', 'web']) {
+  const dir = path.join(vendor, sub);
+  for (const name of await fs.readdir(dir)) if (name.endsWith('.map')) await fs.rm(path.join(dir, name), { force: true });
+}
+await fs.rm(path.join(vendor, 'web', 'compressed.tracemonkey-pldi-09.pdf'), { force: true });
+const keepLocales = new Set(['en-US', 'zh-CN', 'zh-TW', 'ja', 'ko']);
+const localeDir = path.join(vendor, 'web', 'locale');
+for (const entry of await fs.readdir(localeDir, { withFileTypes: true })) {
+  if (entry.isDirectory() && !keepLocales.has(entry.name)) await fs.rm(path.join(localeDir, entry.name), { recursive: true, force: true });
+}
+const localeIndexPath = path.join(localeDir, 'locale.json');
+try {
+  // locale.json keys are lowercase ("en-us") while the directories are not ("en-US").
+  const keepLower = new Set([...keepLocales].map(name => name.toLowerCase()));
+  const localeIndex = JSON.parse(await fs.readFile(localeIndexPath, 'utf8'));
+  const filtered = Object.fromEntries(Object.entries(localeIndex).filter(([k]) => keepLower.has(k.toLowerCase())));
+  await fs.writeFile(localeIndexPath, JSON.stringify(filtered, null, 2));
+} catch {}
 await fs.writeFile(path.join(root, 'docs', 'development', 'PDFJS-MODIFICATIONS.md'), `PDF.js ${version}\nSource: ${url}\nArchive SHA-256: ${archiveHash}\n\nQingye modifications: web/viewer.html title and reference to ui/viewer.css; build/pdf.mjs skips serialization of image editors before their bitmap is ready and releases the picker on image-load errors; web/viewer.mjs prints on Ctrl/⌘+P only, leaving Ctrl/⌘+Shift+P to the command palette. Reproducible patch: scripts/pdfjs-patches.cjs. Original copyright and license are retained.\n`);
 console.log(`Prepared PDF.js ${version}, archive SHA-256 ${archiveHash}`);

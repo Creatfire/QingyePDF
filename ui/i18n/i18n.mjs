@@ -15,10 +15,12 @@ export const LANGUAGES = [
 import { adapterFor } from '../platform-text.mjs';
 const KEY = 'qingye.language';
 // Shortcuts and a few system names are shown the way the platform writes them (macOS, Android).
-const adapt = adapterFor(globalThis.desktop?.platform) || (text => text);
+const platformAdapter = adapterFor(globalThis.desktop?.platform);
+const needsAdapt = typeof platformAdapter === 'function';
+const adapt = platformAdapter || (text => text);
 const ATTRS = ['title', 'aria-label', 'placeholder', 'alt'];
 // Areas whose text belongs to the user's documents or file system.
-const SKIP = '[translate="no"], .mdEditorHost, .mdOutlineList, .mdFileList, .mdFileRoot, .recentText, .tabText, #compareNames, #statusDetail, #toolDocument, .mdPaletteList small, .mdPrintStaging, .mdVersionRow small, script, style, textarea, code, pre, kbd';
+const SKIP = '[translate="no"], .mdEditorHost, .cm-editor, .mdOutlineList, .mdFileList, .mdFileRoot, .recentText, .tabText, #compareNames, #statusDetail, #toolDocument, .mdPaletteList small, .mdPrintStaging, .mdVersionRow small, script, style, textarea, code, pre, kbd';
 let lang = 'zh-CN', dict = null, patterns = [], observer = null;
 const textState = new WeakMap(), attrState = new WeakMap();
 const listeners = new Set();
@@ -48,9 +50,14 @@ export const tf = (template, vars = {}) => t(template).replace(/\{(\w+)\}/g, (_,
 const skipped = el => !!el?.closest?.(SKIP);
 function translateText(node) {
   const value = node.nodeValue;
+  if (!value || !value.trim()) return;
   let rec = textState.get(node);
   if (!rec || value !== rec.shown) rec = { orig: value };
+  // Simplified Chinese without a platform adapter: untranslated text is left alone, but text
+  // translated earlier must still be restored when switching back from another language.
+  if (lang === 'zh-CN' && !needsAdapt && rec.orig === value) return;
   const out = adapt(lang === 'zh-CN' ? rec.orig : t(rec.orig));
+  if (!rec.shown && out === value && lang === 'zh-CN') return;
   rec.shown = out; textState.set(node, rec);
   if (out !== value) node.nodeValue = out;
 }
@@ -104,8 +111,8 @@ export async function setLanguage(next, { remember = true } = {}) {
   try { const data = await load(code); lang = code; dict = data.strings; patterns = data.patterns; }
   catch (error) { console.warn('Language', code, error); lang = 'zh-CN'; dict = null; patterns = []; }
   document.documentElement.lang = lang === 'zh-CN' ? 'zh-CN' : lang;
-  walk(document.body); translateTitle();
-  if (!observer) observe();
+  if (lang !== 'zh-CN' || needsAdapt || observer) { walk(document.body); translateTitle(); }
+  if (!observer && (lang !== 'zh-CN' || needsAdapt)) observe();
   for (const fn of listeners) try { fn(lang); } catch (error) { console.warn(error); }
   return lang;
 }

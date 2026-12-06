@@ -7,23 +7,19 @@ const { app, BrowserWindow, Menu, dialog, shell, ipcMain } = require('electron')
 
 /**
  * @param ctx T, command, fail, preferences, persist, normalizeWindowStyle, style (applied at
- *   startup), isMac, acrylicSupported, offscreen, showOnReady, relaunched, canClose.
+ *   startup), isMac, offscreen, showOnReady, relaunched, canClose.
  */
 function createWindowShell(ctx) {
-  const { T, command, fail, preferences, isMac, offscreen, acrylicSupported, relaunched, canClose, hideOnClose = () => false } = ctx;
-  let style = ctx.style;
+  const { T, command, fail, preferences, isMac, offscreen, relaunched, canClose, hideOnClose = () => false } = ctx;
+  const style = ctx.style;
   let window, relaunchOnClose = false;
-  const drawnCaption = () => false; // 0.22: one interface style; native window buttons on every platform
-  const acrylic = () => drawnCaption() && style.vibrancy && acrylicSupported;
-  // Windows keeps native caption buttons (snap layouts, accessibility) through the themed title bar
-  // overlay. In the MacOS style the renderer draws the traffic lights itself (no overlay), and with
-  // "window vibrancy" the page background is transparent over Windows 11 acrylic.
+  // 0.22: one interface style; native window buttons on every platform.
   const titleBar = dark => ({ color: dark ? '#0e1512' : '#eef3f0', symbolColor: dark ? '#cfe0d6' : '#2a3a33', height: 40 });
   const send = action => () => command(action);
 
   function create() {
-    window = new BrowserWindow({ width: 1360, height: 940, minWidth: 920, minHeight: 640, show: false, title: T('青页 PDF'), icon: path.join(__dirname, 'ui', 'icon.png'), backgroundColor: acrylic() ? '#00000000' : drawnCaption() ? '#ececef' : '#eef3f0',
-      titleBarStyle: 'hidden', ...(process.platform === 'darwin' ? { trafficLightPosition: { x: 14, y: 12 } } : drawnCaption() ? {} : { titleBarOverlay: titleBar(false) }), ...(acrylic() ? { backgroundMaterial: 'acrylic' } : {}), autoHideMenuBar: true, webPreferences: { preload: path.join(__dirname, 'preload.cjs'), nodeIntegration: false, contextIsolation: true, sandbox: true, spellcheck: true, offscreen } });
+    window = new BrowserWindow({ width: 1360, height: 940, minWidth: 920, minHeight: 640, show: false, title: T('青页 PDF'), icon: path.join(__dirname, 'ui', 'icon.png'), backgroundColor: '#eef3f0',
+      titleBarStyle: 'hidden', ...(process.platform === 'darwin' ? { trafficLightPosition: { x: 14, y: 12 } } : { titleBarOverlay: titleBar(false) }), autoHideMenuBar: true, webPreferences: { preload: path.join(__dirname, 'preload.cjs'), nodeIntegration: false, contextIsolation: true, sandbox: true, spellcheck: true, offscreen } });
     window.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:\/\//i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
     window.webContents.on('will-navigate', event => event.preventDefault());
     window.webContents.on('context-menu', async (_event, params) => {
@@ -88,7 +84,7 @@ function createWindowShell(ctx) {
     ]));
   }
   function register(handle) {
-    handle('title-bar-theme', dark => { if (process.platform !== 'darwin' && !drawnCaption() && typeof window.setTitleBarOverlay === 'function') { try { window.setTitleBarOverlay(titleBar(!!dark)); } catch {} } return true; });
+    handle('title-bar-theme', dark => { if (process.platform !== 'darwin' && typeof window.setTitleBarOverlay === 'function') { try { window.setTitleBarOverlay(titleBar(!!dark)); } catch {} } return true; });
     handle('window-state', () => ({ maximized: window.isMaximized(), fullscreen: window.isFullScreen(), focused: window.isFocused() }));
     handle('window-control', action => {
       if (action === 'minimize') window.minimize();
@@ -105,7 +101,7 @@ function createWindowShell(ctx) {
     // Read synchronously by preload.cjs so the first frame already has the right style.
     ipcMain.on('window-style-sync', event => {
       if (event.sender !== window?.webContents) { event.returnValue = null; return; }
-      event.returnValue = { style: style.style, drawnCaption: drawnCaption(), vibrancy: acrylic(), acrylicSupported, relaunched, saved: preferences.windowStyle || style };
+      event.returnValue = { style: style.style, drawnCaption: false, vibrancy: false, acrylicSupported: false, relaunched, saved: preferences.windowStyle || style };
     });
   }
   return { create, register, rebuildMenu, getWindow: () => window, relaunchRequested: () => relaunchOnClose };

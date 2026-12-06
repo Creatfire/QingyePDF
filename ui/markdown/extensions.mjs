@@ -4,8 +4,7 @@
 // Block rendering in the editor is per top-level block, so cross-block data (footnote numbers,
 // the heading list for [TOC]) travels in `env.doc`, produced once per document by analyze().
 import { EMOJI } from './emoji.mjs';
-
-const escape = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+import { escapeHtml as escape } from '../dom-utils.mjs';
 const isSpace = code => code === 0x20 || code === 0x09 || code === 0x0a || code === 0x0d;
 
 // A delimited inline span (marker … marker) whose content is parsed as inline Markdown.

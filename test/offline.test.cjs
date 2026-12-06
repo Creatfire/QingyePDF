@@ -2,14 +2,19 @@ const assert=require('node:assert/strict');
 const test=require('node:test');
 const fs=require('node:fs/promises');
 const path=require('node:path');
-const {runOffline}=require('../offline.cjs');
+const {runOffline,shutdownOffline}=require('../offline.cjs');
 const {samplePdf}=require('../core.cjs');
 test('frozen offline engine exports, removes source text, encrypts and performs local OCR',async()=>{
+  try {
   const bytes=samplePdf('Qingye SECRET');
   const options=process.env.QINGYE_TEST_RESOURCES?{packaged:true,resources:process.env.QINGYE_TEST_RESOURCES}:{};
   const service=args=>runOffline({...args,...options});
   const run=request=>service({bytes,request});
   const info=await run({action:'inspect'});assert.equal(info.data.pages,2);
+  const t0=performance.now();
+  for(let i=0;i<5;i++)await run({action:'inspect'});
+  const warmMs=(performance.now()-t0)/5;
+  assert.ok(warmMs<500,`daemon inspect should stay warm and fast, avg ${warmMs.toFixed(1)}ms`);
   const noImages=await run({action:'sharpen',strength:'standard'});assert.equal(noImages.unchanged,true);assert.equal(noImages.files.length,0);
   for(const format of ['docx','xlsx','pptx','png','html','txt']){
     const output=await run({action:'export',format});assert.ok(output.files[0].bytes.length>0);
@@ -46,4 +51,5 @@ test('frozen offline engine exports, removes source text, encrypts and performs 
   const visual=await service({bytes,inputs:[samplePdf('Different')],request:{action:'compare',visual:true}});assert.match(visual.files[0].bytes.toString(),/data:image\/png;base64/);assert.ok(Number(visual.files[0].bytes.toString().match(/差异像素 (\d+)/)[1])>0);
   const controller=new AbortController();let reported=false;
   await assert.rejects(service({bytes,request:{action:'ocr',force:true},signal:controller.signal,onProgress:()=>{reported=true;controller.abort();}}),/已取消/);assert.equal(reported,true);
+  } finally { shutdownOffline(); }
 });

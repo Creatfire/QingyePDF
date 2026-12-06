@@ -1,7 +1,4 @@
 // Export entry point: turns a Markdown session into a file payload for the main process to save.
-import { renderExportDom, documentTitle, svgToPng, toPng } from './export-dom.mjs';
-import { buildHtml } from './export-html.mjs';
-import { toPlainText, toLatex, toRtf } from './export-text.mjs';
 
 export const FORMAT_INFO = {
   pdf: { ext: 'pdf', name: 'PDF 文档' }, html: { ext: 'html', name: 'HTML 网页' }, htmlPlain: { ext: 'html', name: 'HTML 网页' },
@@ -16,8 +13,15 @@ export const isPandocFormat = f => ['odt', 'rst', 'mediawiki', 'textile', 'opml'
 // Returns { ext, data } (string | Uint8Array) or { ext, html, kind: 'pdf' | 'image' } for renderer-based formats.
 export async function buildExport(format, ctx) {
   const { text, name = '', prefs = {}, resolveAsset } = ctx;
-  const title = documentTitle(text, name), info = FORMAT_INFO[format];
+  const info = FORMAT_INFO[format];
   if (!info) throw new Error('不支持的导出格式：' + format);
+  if (isPandocFormat(format)) return { ext: info.ext, kind: 'pandoc', format };
+  const [{ renderExportDom, documentTitle, svgToPng, toPng }, { buildHtml }, { toPlainText, toLatex, toRtf }] = await Promise.all([
+    import('./export-dom.mjs'),
+    import('./export-html.mjs'),
+    import('./export-text.mjs'),
+  ]);
+  const title = documentTitle(text, name);
   const themeArgs = { name, theme: prefs.theme && prefs.theme !== 'custom' ? prefs.theme : 'qingye', katexCss: ctx.katexCss || '', custom: ctx.custom || '', font: prefs.fontFamily || '', size: prefs.fontSize ? prefs.fontSize + 'px' : '', width: prefs.pageWidth ? prefs.pageWidth + 'px' : '', resolveAsset };
   switch (format) {
     case 'html': return { ext: 'html', data: await buildHtml(text, { ...themeArgs }) };
@@ -48,7 +52,6 @@ export async function buildExport(format, ctx) {
     case 'rtf': { const dom = await renderExportDom(text, { resolveAsset, embedImages: 'keep' }); return { ext: 'rtf', data: await toRtf(dom, { title }) }; }
     case 'docx': { const { buildDocx } = await import('./export-docx.mjs'); const dom = await renderExportDom(text, { resolveAsset, embedImages: 'keep' }); return { ext: 'docx', data: await buildDocx(dom, { title, text }) }; }
     case 'epub': { const { buildEpub } = await import('./export-epub.mjs'); const dom = await renderExportDom(text, { resolveAsset, embedImages: 'keep' }); return { ext: 'epub', data: await buildEpub(dom, { text, name, theme: themeArgs.theme }) }; }
-    default: if (isPandocFormat(format)) return { ext: info.ext, kind: 'pandoc', format };
   }
   throw new Error('不支持的导出格式：' + format);
 }

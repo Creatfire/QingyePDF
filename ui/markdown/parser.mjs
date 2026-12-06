@@ -6,9 +6,10 @@ import { MarkdownIt, katex, hljs, DOMPurify } from '../../vendor/markdown/qingye
 import { LEGACY_LANGS } from './diagrams-legacy.mjs';
 import { useExtensions } from './extensions.mjs';
 import { numberBlock, resolveRefs } from './math-numbers.mjs';
-export { DOMPurify };
+import { slug, renderOptions, setRenderOptions, onRenderOptionsChange } from './options.mjs';
+export { DOMPurify, slug, renderOptions, setRenderOptions };
 
-const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+import { escapeHtml } from '../dom-utils.mjs';
 export { escapeHtml };
 
 export function renderMath(tex, display) {
@@ -116,9 +117,6 @@ function frontMatterPlugin(md) {
   md.renderer.rules.front_matter = (tokens, i) => `<div class="mdFrontMatter"><span class="mdFrontLabel">YAML 元数据</span><pre>${escapeHtml(tokens[i].content)}</pre></div>\n`;
 }
 
-export function slug(text) {
-  return String(text).trim().toLowerCase().replace(/[\s]+/g, '-').replace(/[^\p{L}\p{N}\-_]/gu, '').replace(/-+/g, '-') || 'section';
-}
 function headingPlugin(md) {
   md.core.ruler.push('heading_ids', state => {
     const tokens = state.tokens;
@@ -249,13 +247,8 @@ export function renderBlockHtml(source, block, references, info) {
   return md.render(source, { references: { ...references }, taskIndex: 0, mathStart: block?.mathStart, ...(info ? { doc: info, mathLabels: info.math?.labels, fn: { order: [...info.fn.order], defs: { ...info.fn.defs } } } : {}) });
 }
 // Rendering options that users can change (Typora's "smart punctuation", "preserve single line break").
-export const renderOptions = { smartPunctuation: false, preserveBreaks: false, mathNumbering: 'none', epoch: 0 };
-export function setRenderOptions(next = {}) {
-  const smart = !!next.smartPunctuation, breaks = !!next.preserveBreaks, numbering = ['ams', 'all'].includes(next.mathNumbering) ? next.mathNumbering : 'none';
-  if (smart === renderOptions.smartPunctuation && breaks === renderOptions.preserveBreaks && numbering === renderOptions.mathNumbering) return false;
-  Object.assign(renderOptions, { smartPunctuation: smart, preserveBreaks: breaks, mathNumbering: numbering, epoch: renderOptions.epoch + 1 });
-  md.set({ typographer: smart, breaks, quotes: '“”‘’' });
-  return true;
-}
+const applyRenderOptions = opts => md.set({ typographer: opts.smartPunctuation, breaks: opts.preserveBreaks, quotes: '“”‘’' });
+applyRenderOptions(renderOptions);
+onRenderOptionsChange(applyRenderOptions);
 export function renderDocumentHtml(text) { return md.render(text, { taskIndex: 0 }); }
 export { hljs };

@@ -51,6 +51,27 @@ let activeId = null, closingApp = false, compareIds = null, comparingPage = fals
 const theme = createTheme({ api, sessions, $ });
 const contentDigest=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new Uint8Array(bytes)))).map(n=>n.toString(16).padStart(2,'0')).join('');
 let statusHook = null, home = null, ai = null, notes = null, library = null, citations = null, workspaces = null, toolbar = null, palette = null;
+const loadedStyles = new Set();
+// The cascade order the stylesheets had when index.html listed them all. Deferred links are
+// inserted at their original position, never appended past shell.css (or mobile/mobile.css).
+const STYLE_ORDER = ['icons.css', 'app.css', 'design.css', 'markdown.css', 'themes.css', 'typora.css', 'layout.css', 'home.css', 'settings.css', 'converter.css', 'ai.css', 'notes.css', 'page-manager.css', 'annot-panel.css', 'library.css', 'shell.css', '../vendor/markdown/katex/katex.min.css'];
+function ensureStyles(...hrefs) {
+  for (const href of hrefs) {
+    if (loadedStyles.has(href)) continue;
+    loadedStyles.add(href);
+    if (document.querySelector(`link[rel="stylesheet"][href="${href}"]`)) continue;
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = href;
+    const rank = STYLE_ORDER.indexOf(href);
+    const next = rank < 0 ? null : [...document.head.querySelectorAll('link[rel="stylesheet"]')].find(el => {
+      const other = STYLE_ORDER.indexOf(el.getAttribute('href'));
+      return other > rank;
+    });
+    if (next) document.head.insertBefore(link, next); else document.head.append(link);
+  }
+}
+const DEFERRED_STYLES = ['markdown.css', 'typora.css', '../vendor/markdown/katex/katex.min.css', 'ai.css', 'converter.css', 'page-manager.css', 'annot-panel.css', 'library.css', 'settings.css', 'notes.css'];
 const status = text => { $('statusText').textContent = text; statusHook?.(text); };
 function message(title, detail) {
   $('messageTitle').textContent = title;
@@ -118,7 +139,7 @@ async function replaceDocument(s,bytes){
     s.app.pdfViewer.pagesRotation=state.rotation||0;s.app.pdfViewer.currentScaleValue=state.zoom||'page-width';s.app.pdfViewer.currentPageNumber=Math.min(state.page,s.app.pagesCount);
     // A tab in the background has a zero-size frame that never renders: wait for a page only when visible.
     if(s.frame.clientWidth&&s.frame.clientHeight){await s.app.pdfViewer.onePageRendered;await new Promise(resolve=>s.frame.contentWindow.requestAnimationFrame(()=>s.frame.contentWindow.requestAnimationFrame(resolve)));}
-    s.savedHash=editingHash(s);s.pendingInput=false;s.structuralDirty=(await contentDigest(bytes))!==s.savedContentDigest;s.recovered=false;
+    s.savedHash=editingHash(s);s.lastEditHash=undefined;s.lastEditSame=undefined;s.pendingInput=false;s.structuralDirty=(await contentDigest(bytes))!==s.savedContentDigest;s.recovered=false;
     s.searchText=new Map();s.pageDraft=null;s.draftHash=null;s.emptyOcrPages=new Set();bindStorage(s);
   }catch(error){await s.app.open({data:new Uint8Array(previous),filename:s.name,docBaseUrl:pdfBase(s)});throw error;}
   finally{s.loaded=true;syncDirty(s);tabs();navigation.sync();draft.schedule();}
@@ -190,26 +211,31 @@ function viewState(s) {
   const v = s.app?.pdfViewer;
   return v ? { page: v.currentPageNumber, zoom: String(v.currentScaleValue), rotation: v.pagesRotation, scrollTop: s.app.appConfig.mainContainer.querySelector('#viewerContainer')?.scrollTop || 0, ...views.state(s), ...s.compareView, bookmarks:s.bookmarks||s.state?.bookmarks||[], pages: s.app.pagesCount, chapter: home?.chapterOf(s) || '' } : s.state;
 }
+let lastTabSig = '';
 function tabs() {
-  $('tabs').replaceChildren();
-  const home = document.createElement('button');
-  home.className = `tab${activeId === null ? ' active' : ''}`; home.dataset.icon = 'home';
-  home.textContent = '首页'; home.onclick = () => activate(null);
-  if (activeId === null) home.setAttribute('aria-current', 'page');
-  $('tabs').append(home);
-  for (const s of sessions.values()) {
-    const pane = notes?.ids()?.indexOf(s.id) ?? -1;
-    const tab = document.createElement('div'); tab.className = `tab${s.id === activeId ? ' active' : ''}${s.dirty ? ' dirty' : ''}${pane >= 0 ? ' inSplit' : ''}`; if (pane >= 0) tab.dataset.pane = pane ? 'right' : 'left';
-    tab.addEventListener('contextmenu', event => { if (!notes) return; event.preventDefault(); notes.tabMenu(s.id, event.clientX, event.clientY); });
-    const title = document.createElement('button'); title.className = 'tabTitle'; title.dataset.icon = isMd(s) ? 'markdown' : 'file';
-    const text = document.createElement('span'); text.className = 'tabText'; text.textContent = s.name; title.append(text);
-    title.title = (s.path || s.name) + (s.dirty ? '（有未保存修改）' : ''); title.setAttribute('aria-label', s.name + (s.dirty ? '，有未保存修改' : '')); title.onclick = () => activate(s.id);
-    if (s.id === activeId) title.setAttribute('aria-current', 'page');
-    const close = document.createElement('button'); close.className = 'close'; close.dataset.icon = 'x'; close.title = '关闭文档 · Ctrl+W'; close.setAttribute('aria-label', `关闭 ${s.name}`); close.onclick = () => guard(() => closeTab(s.id));
-    tab.addEventListener('auxclick', event => { if (event.button === 1) { event.preventDefault(); guard(() => closeTab(s.id)); } });
-    tab.append(title, close); $('tabs').append(tab);
+  const sig = `${activeId ?? ''}|${[...sessions.values()].map(s => `${s.id}:${s.name}:${s.path || ''}:${s.dirty ? 1 : 0}:${notes?.ids()?.indexOf(s.id) ?? -1}:${isMd(s) ? 'm' : 'p'}`).join('|')}`;
+  if (sig !== lastTabSig) {
+    lastTabSig = sig;
+    $('tabs').replaceChildren();
+    const home = document.createElement('button');
+    home.className = `tab${activeId === null ? ' active' : ''}`; home.dataset.icon = 'home';
+    home.textContent = '首页'; home.onclick = () => activate(null);
+    if (activeId === null) home.setAttribute('aria-current', 'page');
+    $('tabs').append(home);
+    for (const s of sessions.values()) {
+      const pane = notes?.ids()?.indexOf(s.id) ?? -1;
+      const tab = document.createElement('div'); tab.className = `tab${s.id === activeId ? ' active' : ''}${s.dirty ? ' dirty' : ''}${pane >= 0 ? ' inSplit' : ''}`; if (pane >= 0) tab.dataset.pane = pane ? 'right' : 'left';
+      tab.addEventListener('contextmenu', event => { if (!notes) return; event.preventDefault(); notes.tabMenu(s.id, event.clientX, event.clientY); });
+      const title = document.createElement('button'); title.className = 'tabTitle'; title.dataset.icon = isMd(s) ? 'markdown' : 'file';
+      const text = document.createElement('span'); text.className = 'tabText'; text.textContent = s.name; title.append(text);
+      title.title = (s.path || s.name) + (s.dirty ? '（有未保存修改）' : ''); title.setAttribute('aria-label', s.name + (s.dirty ? '，有未保存修改' : '')); title.onclick = () => activate(s.id);
+      if (s.id === activeId) title.setAttribute('aria-current', 'page');
+      const close = document.createElement('button'); close.className = 'close'; close.dataset.icon = 'x'; close.title = '关闭文档 · Ctrl+W'; close.setAttribute('aria-label', `关闭 ${s.name}`); close.onclick = () => guard(() => closeTab(s.id));
+      tab.addEventListener('auxclick', event => { if (event.button === 1) { event.preventDefault(); guard(() => closeTab(s.id)); } });
+      tab.append(title, close); $('tabs').append(tab);
+    }
+    $('tabs').querySelector('.tab.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
-  $('tabs').querySelector('.tab.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   $('saveButton').disabled = $('saveAsButton').disabled = !current()?.loaded || !!current()?.saving || !!current()?.editBusy || tools.isBusy();
   $('saveButton').title=$('saveAsButton').title=tools.isBusy()?'本地处理正在进行，完成后可保存。':'';
   // In notes mode the PDF toolbar saves the PDF pane; say so, so it is never mistaken for the note.
@@ -285,7 +311,16 @@ function sameEdits(left, right) {
 function syncDirty(s) {
   if (!s.loaded || s.saving) return;
   if (isMd(s)) { const dirty = markdown.isDirty(s); if (dirty !== s.dirty) { s.dirty = dirty; tabs(); if (s.id === activeId) status(dirty ? '有未保存的修改' : '已保存'); } return; }
-  const dirty = !!s.recovered || !!s.structuralDirty || s.pendingInput || !sameEdits(editingHash(s), s.savedHash);
+  let editsEqual;
+  const storage = s.app.pdfDocument.annotationStorage;
+  if (storage.size === 0 && s.savedHash === '[]') {
+    editsEqual = true;
+  } else {
+    const hash = editingHash(s);
+    if (hash === s.lastEditHash) editsEqual = s.lastEditSame;
+    else { editsEqual = sameEdits(hash, s.savedHash); s.lastEditHash = hash; s.lastEditSame = editsEqual; }
+  }
+  const dirty = !!s.recovered || !!s.structuralDirty || s.pendingInput || !editsEqual;
   if (dirty !== s.dirty) { s.dirty = dirty; tabs(); if (s.id === activeId) status(dirty ? '有未保存的批注' : '文档已保存'); }
 }
 function commit(s) {
@@ -313,6 +348,7 @@ document.addEventListener('webviewerloaded', event => {
 async function addDocument(info) {
   if (sessions.has(info.id)) { sessions.get(info.id).thumbCaptured = null; activate(info.id); return; }
   if (info.kind === 'markdown') {
+    ensureStyles('markdown.css', 'typora.css', '../vendor/markdown/katex/katex.min.css');
     if (typeof info.text !== 'string') return;
     const placeholder = { ...info, kind: 'markdown', loaded: false, dirty: false, panel: document.createElement('div') };
     sessions.set(info.id, placeholder);
@@ -450,7 +486,7 @@ async function saveSession(s, saveAs) {
     const embedFonts=[...(doc.annotationStorage.serializable.map||[])].some(([,entry])=>entry.annotationType===3&&/[^\u0000-\u00ff]/.test(String(entry.value||'')));
     const result = await api.save(s.id, bytes, saveAs, embedFonts, pdfPasswords.get(s));
     if (!result) { status('已取消保存'); return false; }
-    Object.assign(s, result); s.savedHash = editingHash(s); s.pendingInput = false; s.dirty = false;s.recovered=false;s.structuralDirty=false;s.savedContentDigest=await contentDigest(bytes);s.draftHash=null;
+    Object.assign(s, result); s.savedHash = editingHash(s); s.lastEditHash = undefined; s.lastEditSame = undefined; s.pendingInput = false; s.dirty = false;s.recovered=false;s.structuralDirty=false;s.savedContentDigest=await contentDigest(bytes);s.draftHash=null;
     s.app._annotationStorageModified = false;
     status('已保存到 ' + s.path); await recent.refresh(); return true;
   } finally { s.frame.inert = false; cover.remove(); s.saving = false; tabs();await draft.checkpoint(); }
@@ -491,22 +527,20 @@ async function closeTab(id) {
   if (pdfPartner) activate(pdfPartner); else if (activeId === id) activate([...sessions.keys()].at(-1) || null); else tabs();
   return true;
 }
-async function closeApp() {
+async function closeAllTabs(afterClose) {
   if (closingApp) return false;
   closingApp = true;
-  const last=[...sessions.values()].filter(s=>s.loaded).map(s=>({id:s.id})),selected=activeId;
-  try { for (const id of [...sessions.keys()]) if (!await closeTab(id)) return false;await api.finishSession(last,selected); api.finishClose(); return true; }
-  finally { closingApp = false; }
+  const last = [...sessions.values()].filter(s => s.loaded).map(s => ({ id: s.id })), selected = activeId;
+  try {
+    for (const id of [...sessions.keys()]) if (!await closeTab(id)) return false;
+    await afterClose(last, selected);
+    return true;
+  } finally { closingApp = false; }
 }
+function closeApp() { return closeAllTabs(async (last, selected) => { await api.finishSession(last, selected); api.finishClose(); }); }
 // macOS red button: the same questions about unsaved documents, then the window hides and the app
 // stays in the Dock (clicking it shows the home page again; ⌘Q quits).
-async function closeWindow() {
-  if (closingApp) return false;
-  closingApp = true;
-  const last=[...sessions.values()].filter(s=>s.loaded).map(s=>({id:s.id})),selected=activeId;
-  try { for (const id of [...sessions.keys()]) if (!await closeTab(id)) return false; if (last.length) await api.finishSession(last,selected); await api.windowControl('hide'); return true; }
-  finally { closingApp = false; }
-}
+function closeWindow() { return closeAllTabs(async (last, selected) => { if (last.length) await api.finishSession(last, selected); await api.windowControl('hide'); }); }
 function nextTab(direction = 1) {
   const ids = [...sessions.keys()]; if (!ids.length) return;
   const index = ids.indexOf(activeId); activate(ids[(index + direction + ids.length) % ids.length]);
@@ -516,7 +550,7 @@ $('openButton').onclick = $('welcomeOpen').onclick = () => guard(open);
 $('exampleButton').onclick = () => guard(async () => addDocuments(await api.example()));
 function newMarkdown() { return guard(async () => addDocuments(await api.newMarkdown())); }
 $('newMarkdownButton').onclick = () => newMarkdown();
-$('convertButton').onclick = () => guard(() => converter.open());
+$('convertButton').onclick = () => { ensureStyles('converter.css'); return guard(() => converter.open()); };
 $('markdownExampleButton').onclick = () => guard(async () => addDocuments(await api.markdownExample()));
 window.addEventListener('focus', () => { if ([...sessions.values()].some(isMd)) api.checkMarkdown().catch(() => {}); });
 function reviewSave(s,saveAs){if(isMd(s))return guard(()=>saveSession(s,saveAs));if(tools.isBusy()){status('本地处理正在进行，请等待完成后保存。');return false;}return s?.dirty&&s.history?.rows.some(r=>r.applied)?history.show(()=>saveSession(s,saveAs)):guard(()=>saveSession(s,saveAs));}
@@ -548,7 +582,7 @@ const settings = createSettings({ api, guard, status, markdown, refreshRecent: r
   theme: {
     mode: theme.mode, set: theme.setMode,
   } });
-$('settingsButton').onclick = () => settings.open();
+$('settingsButton').onclick = () => { ensureStyles('settings.css'); settings.open(); };
 // AI collaboration (0.9.1): the panel on the right, and the bridge that serves the local AI interface.
 // Notes mode (0.10.0): two documents side by side. Desktop only.
 // Reference details of a PDF: DOI / title / authors, BibTeX, the reference library (0.11.0).
@@ -573,7 +607,7 @@ workspaces.refresh().catch(() => {});
 if (api.libraryStatus) {
   library = createLibrary({ api, guard, status, sessions, isMd, addDocuments, activate, userError,
     searchPdf: async (s, page, term) => { if (s.view.reflow) await views.change('reflow', false, s); s.app.pdfViewer.currentPageNumber = Math.min(page, s.app.pagesCount); await navigation.search(s, term); } });
-  $('libraryButton').onclick = () => guard(() => library.open());
+  $('libraryButton').onclick = () => { ensureStyles('library.css'); return guard(() => library.open()); };
   $('recentSearch').addEventListener('keydown', event => { if (event.key === 'Enter' && $('recentSearch').value.trim()) { event.preventDefault(); guard(() => library.open($('recentSearch').value.trim())); } });
   $('recentSearch').title = '按 Enter 在所有文档的内容里搜索';
 }
@@ -584,7 +618,7 @@ const aiTools = createDocTools({ sessions, current, activate, markdown, addDocum
 ai = createAiPanel({ api, guard, status, tools: aiTools, current, openSettings: pane => settings.open(pane), partner: () => notes?.partner(activeId) || null });
 window.addEventListener('qingye:ai-config', () => ai.refresh().catch(console.warn));
 window.addEventListener('qingye:ai-toggle', () => ai.toggle());
-$('aiButton').onclick = () => ai.toggle();
+$('aiButton').onclick = () => { ensureStyles('ai.css'); ai.toggle(); };
 api.onAiBridge?.((id, name, args, meta) => {
   aiTools.run(name, args, { ...meta, source: 'api' })
     .then(value => api.aiBridgeReply(id, true, value), error => api.aiBridgeReply(id, false, { message: userError(error), declined: !!error.declined, status: error.status }))
@@ -643,3 +677,6 @@ function paletteCommands() {
 }
 window.qingye = { home, toolbar, palette, workspaces, taskCenter, pageManager, shapes, markup, annotEdit, compareDiff, notes, library, citations, ai, aiTools, converter, settings, i18n, newMarkdown, open, chrome, markdown, addDocuments, sessions, activate, saveSession, closeTab, syncDirty, commit, sameEdits, views, viewState, navigation, tools, compare, checkpoint: draft.checkpoint, direct, textSelection, applyEdit, historyStep: history.step, replaceDocument,readingTrail,locatePdfSource };
 api.ready();
+const preloadDeferredStyles = () => ensureStyles(...DEFERRED_STYLES);
+if (typeof requestIdleCallback === 'function') requestIdleCallback(preloadDeferredStyles, { timeout: 300 });
+else setTimeout(preloadDeferredStyles, 0);

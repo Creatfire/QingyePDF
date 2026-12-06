@@ -5,20 +5,13 @@ import * as C from './commands.mjs';
 import { md, sanitize, renderBlockHtml, escapeHtml } from './parser.mjs';
 import { htmlToMarkdown, looksSemantic } from './html2md.mjs';
 import { searchEmoji } from './emoji.mjs';
+import { writeClipboard } from '../dom-utils.mjs';
+export { writeClipboard };
 
 const PAIRS = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'", '`': '`', '（': '）', '【': '】', '「': '」', '『': '』', '《': '》', '“': '”', '‘': '’', '〈': '〉' };
 const WRAP_ONLY = { '*': '*', '_': '_', '~': '~', '$': '$', '=': '=', '<': '>', '^': '^' };
 const CLOSERS = new Set(Object.values(PAIRS));
 
-// Writes text (and optionally HTML) to the clipboard through a synthetic copy event.
-export function writeClipboard({ text = '', html = '' }) {
-  const area = document.createElement('textarea');
-  area.value = text || ' '; area.setAttribute('readonly', ''); area.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
-  document.body.append(area); area.select();
-  const handler = e => { e.preventDefault(); e.clipboardData.setData('text/plain', text); if (html) e.clipboardData.setData('text/html', html); };
-  document.addEventListener('copy', handler, { once: true, capture: true });
-  try { document.execCommand('copy'); } finally { document.removeEventListener('copy', handler, true); area.remove(); }
-}
 const stripTheme = root => {
   for (const el of root.querySelectorAll('*')) { el.removeAttribute('class'); el.removeAttribute('style'); el.removeAttribute('id'); el.removeAttribute('title'); el.removeAttribute('aria-label'); }
   for (const el of root.querySelectorAll('.mdCopy, .mdZoom, button')) el.remove();

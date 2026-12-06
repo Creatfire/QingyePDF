@@ -1,3 +1,20 @@
+# 0.24.0 · 常驻处理引擎与安装包瘦身
+
+**本地处理提速**
+- 本地 PDF 操作（导出、压缩、文字识别、页面管理等）改用常驻 Python Worker 进程池：第一次调用启动引擎，之后的热调用平均提速约 42.5 倍。空闲引擎最多保留 2 个，2 分钟没有任务自动退出；关闭窗口和退出应用时全部回收。
+- Windows 上引擎的标准输入固定按 UTF-8 解码，中文用户名下的临时任务路径不再出错。
+
+**启动与运行时**
+- 启动时只读取一次 `reading-state.json`；界面样式表和 Markdown 导出模块改为按需加载（空闲时预载，层叠顺序不变），标签栏只在内容变化时重建，批注脏检查缓存比较结果；简体中文界面跳过翻译遍历。
+- `qingye://` 协议增加内存缓存（合计上限 24 MB），重复加载界面与阅读引擎文件不再读盘。
+
+**安装包瘦身**
+- app.asar 从约 30 MB 减到 17 MB：PDF.js 去掉 source map、示例 PDF 和未用语言（保留 en-US、zh-CN、zh-TW、ja、ko，索引按小写键过滤）；Chromium 语言包只保留界面支持的六种语言（`electronLanguages`）；打包排除触屏版示例和文档图片。
+- 后端 PyInstaller 排除 tkinter、unittest、pip、setuptools 等无用模块，删除 mupdf-devel 头文件与 `__pycache__`。
+
+**发布**
+- Windows 10 / 11 x64 安装包与 ZIP、macOS Apple 芯片与 Intel DMG、Android APK（versionCode 2400）。安卓与桌面共用界面，随本版发布流程重新构建。
+
 # 0.23.3 · Windows 安装包
 
 Windows 构建里，移动过的矩形批注用固定位置点不中，安装包步骤没有执行。测试改为点这个批注的实际位置。

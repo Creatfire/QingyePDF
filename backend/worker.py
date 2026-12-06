@@ -5,6 +5,7 @@ import base64
 import contextlib
 import datetime
 import difflib
+import gc
 import html
 import io
 import json
@@ -1204,12 +1205,40 @@ def process(request, input_file, output):
 
 
 if __name__ == '__main__':
-    try:
-        job = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8-sig'))
-        with contextlib.redirect_stdout(sys.stderr):
-            result = process(job['request'], Path(job['input']), Path(job['output']))
-        progress(1,1,'完成')
-        print(json.dumps({'ok': True, **result}, ensure_ascii=True))
-    except Exception as error:
-        print(json.dumps({'ok': False, 'error': str(error)}, ensure_ascii=True))
-        sys.exit(1)
+    if len(sys.argv) >= 2 and sys.argv[1] == '--daemon':
+        # Node writes UTF-8 job lines; on Windows a piped stdin otherwise decodes with the ANSI
+        # code page, which breaks job paths under a non-ASCII user name.
+        sys.stdin.reconfigure(encoding='utf-8')
+        proto_out = sys.stdout
+        proto_out.write(json.dumps({'ready': True}, ensure_ascii=True) + '\n')
+        proto_out.flush()
+        jobs_done = 0
+        for raw_line in sys.stdin:
+            line = raw_line.strip()
+            if not line:
+                continue
+            req_id = None
+            try:
+                msg = json.loads(line)
+                req_id = msg.get('id')
+                job = json.loads(Path(msg['job']).read_text(encoding='utf-8-sig'))
+                with contextlib.redirect_stdout(sys.stderr):
+                    result = process(job['request'], Path(job['input']), Path(job['output']))
+                progress(1, 1, '完成')
+                proto_out.write(json.dumps({'id': req_id, 'ok': True, **result}, ensure_ascii=True) + '\n')
+            except Exception as error:
+                proto_out.write(json.dumps({'id': req_id, 'ok': False, 'error': str(error)}, ensure_ascii=True) + '\n')
+            proto_out.flush()
+            jobs_done += 1
+            if jobs_done % 10 == 0:
+                gc.collect()
+    else:
+        try:
+            job = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8-sig'))
+            with contextlib.redirect_stdout(sys.stderr):
+                result = process(job['request'], Path(job['input']), Path(job['output']))
+            progress(1,1,'完成')
+            print(json.dumps({'ok': True, **result}, ensure_ascii=True))
+        except Exception as error:
+            print(json.dumps({'ok': False, 'error': str(error)}, ensure_ascii=True))
+            sys.exit(1)

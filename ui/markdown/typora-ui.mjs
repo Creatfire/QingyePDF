@@ -4,7 +4,7 @@ import { createPrefs } from './prefs.mjs';
 import { buildRegistry } from './registry.mjs';
 import { effectiveKeys, eventCombo, normalizeCombo } from './keys.mjs';
 import { scopeThemeCss } from './themes.mjs';
-import { setRenderOptions } from './parser.mjs';
+import { setRenderOptions } from './options.mjs';
 import { buildExport, isPandocFormat, FORMAT_INFO } from './export.mjs';
 import { preparePandocJob, PANDOC_PRIMARY } from './export-pandoc.mjs';
 import * as D from './typora-dialogs.mjs';

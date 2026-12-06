@@ -1,6 +1,6 @@
 {
   "app": "QingyePDF",
-  "version": "0.23.3",
+  "version": "0.24.0",
   "renumberedFrom": "0.15.0",
   "supersedes": "v0.17.0 (abandoned broken line; archived on archive/0.17-broken-line)",
   "platform": [
@@ -18,7 +18,7 @@
     "dmg",
     "apk"
   ],
-  "artifactName": "QingyePDF-0.23.3-Setup-x64.exe",
+  "artifactName": "QingyePDF-0.24.0-Setup-x64.exe",
   "strategy": "reuse bundled official Pandoc engine with Qingye GUI",
   "pandocVersion": "3.12",
   "runtimePandocDependency": true,
@@ -31,28 +31,32 @@
     "MacOS (drawn traffic lights, rounded corners, glass; optional Windows 11 acrylic)"
   ],
   "acceptance": [
-    "0.23.3: GitHub Actions builds Windows x64, macOS arm64 and Intel, and Android."
+    "0.24.0: GitHub Actions builds Windows x64, macOS arm64 and Intel, and Android."
   ],
   "newFeatures": [
-    "Home page redone: one input for files, content and commands; the reading card; a shelf; notes and excerpts; common tools"
+    "Resident Python worker pool: local PDF operations reuse a warm engine process, hot calls about 42.5x faster",
+    "Faster startup and runtime: reading state read once, deferred stylesheets and Markdown export modules, cached annotation-dirty checks, qingye:// response cache",
+    "Smaller install: app.asar about 30 MB -> 17 MB (pdf.js source maps, demo PDF and unused locales removed; electronLanguages keeps only the six interface languages)"
   ],
   "engineeringChanges": [
-    "home-ipc.cjs: page thumbnails (at most 30) and highlights kept in the user-data folder, forgotten with the recent entry",
-    "Recent entries also store the page count and the current chapter",
-    "test/home-smoke.cjs and test/home023.test.mjs",
-    "Home note previews drop a trailing incomplete UTF-8 sequence before decoding",
-    "LibreOffice pin moved from 26.2.6 to 26.2.7 because the 26.2.6 stable packages returned 404"
+    "offline.cjs + backend/worker.py --daemon: line-protocol worker pool (at most 2 idle workers, 120 s idle TTL, UTF-8 stdin on Windows), shut down on close and quit; test/offline.test.cjs asserts warm inspect stays under 500 ms",
+    "main.cjs reads reading-state.json once at startup; window-shell.cjs drops the dead acrylic / drawn-caption paths",
+    "qingye-protocol.cjs: in-memory cache for ui/ and vendor/ responses (24 MB total, 4 MB per file)",
+    "ui/app.mjs: deferred stylesheets inserted in their original cascade order, tab bar rebuilt only when its signature changes, annotation-edit comparison cached; ui/i18n skips translation work for zh-CN without a platform adapter",
+    "ui/markdown: options.mjs and dom-utils.mjs split lightweight helpers out of parser.mjs; export modules imported on demand",
+    "scripts/prepare-pdfjs.mjs strips .map files, the demo PDF and unused locales (en-US, zh-CN, zh-TW, ja, ko kept, locale.json filtered case-insensitively); package.json adds electronLanguages and asar exclusions",
+    "scripts/build-backend.sh / .ps1: PyInstaller excludes tkinter, unittest, pip, setuptools and other unused modules, then removes mupdf-devel and __pycache__"
   ],
-  "buildRevision": "0.23.3",
+  "buildRevision": "0.24.0",
   "fixes": [
     "See docs/history/CHANGELOG.md"
   ],
   "crossBuilt": false,
   "otherArtifacts": [
-    "QingyePDF-0.23.3-win-x64.zip",
-    "QingyePDF-0.23.3-mac-arm64.dmg",
-    "QingyePDF-0.23.3-mac-x64.dmg",
-    "QingyePDF-0.23.3-android.apk"
+    "QingyePDF-0.24.0-win-x64.zip",
+    "QingyePDF-0.24.0-mac-arm64.dmg",
+    "QingyePDF-0.24.0-mac-x64.dmg",
+    "QingyePDF-0.24.0-android.apk"
   ],
   "testSideCorrections": [],
   "pdfjsModified": true,
