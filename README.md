@@ -1,10 +1,24 @@
 # 青页 PDF · Qingye PDF
 
-青页 PDF 是一款本地优先的 PDF 阅读与 Markdown 笔记工具。可以在同一窗口阅读、批注和整理笔记，也可以进行 OCR、页面管理和文档转换。
+[English](README.en.md) · [官网与演示](https://creatfire.github.io/QingyePDF/) · [下载最新版](https://github.com/Creatfire/QingyePDF/releases/latest) · [使用手册](docs/guide/USER-GUIDE.md) · [反馈问题](https://github.com/Creatfire/QingyePDF/issues/new/choose)
+
+一边读 PDF，一边写 Markdown。把论文中的一段话或一张图摘进笔记，日后点一下链接就能回到原文。阅读和批注在本地完成，无需注册。
+
+*Read PDFs and write Markdown side by side. Follow any excerpt back to the passage or figure it came from.*
 
 当前版本为 **0.24.1**，提供 Windows 10 / 11 x64、macOS（Apple 芯片、Intel）和 Android 的安装包。Office 文件转换用的 LibreOffice 不在安装包里，第一次转换时询问并下载（约 300–400 MB）。
 
 ![PDF 与 Markdown 笔记并排](docs/images/notes-split.png)
+
+## 第一次摘录
+
+1. 在桌面版打开 PDF，进入笔记模式，新建并保存一份 Markdown 笔记。
+2. 选中一段文字，右键选择「摘录到笔记」。遇到图表或公式时，用分隔条上的裁剪按钮框选区域。
+3. 点击笔记中的链接，PDF 会跳回原页并框出摘录位置。翻页时，笔记也能跟随到对应段落。
+
+| 框选图表，保留来源 | 阅读翻页，笔记跟随 |
+| --- | --- |
+| ![区域摘录](docs/images/region.png) | ![滚动联动](docs/images/scroll-sync.png) |
 
 ## 功能
 
@@ -17,7 +31,13 @@
 
 ## 下载与使用
 
-Windows 发布物为安装程序 `QingyePDF-<版本>-Setup-x64.exe` 和安装目录压缩包 `QingyePDF-<版本>-win-x64.zip`。从项目的 Releases 页面取得实际发布的文件；本地构建产物和验证状态见 [当前交接](docs/releases/HANDOFF.md)。
+在 [v0.24.1 下载页](https://github.com/Creatfire/QingyePDF/releases/tag/v0.24.1) 展开 **Assets**，按文件名末尾选择。
+
+| 系统 | 文件 |
+| --- | --- |
+| Windows x64 | 安装版 `Setup-x64.exe` 或解压后运行的 `win-x64.zip` |
+| [macOS](docs/platforms/MACOS.md) | Apple 芯片选 `mac-arm64.dmg`，Intel 选 `mac-x64.dmg` |
+| [Android](docs/platforms/ANDROID.md) | `android-debug.apk` 是调试包，仅供测试 |
 
 打开软件后可以拖入文档，或通过首页选择文件。未签名的 Windows 安装程序可能显示发布者提示；用户可核对发布时提供的 SHA-256 校验值。
 
@@ -26,6 +46,8 @@ Windows 发布物为安装程序 `QingyePDF-<版本>-Setup-x64.exe` 和安装目
 Windows 开发环境需要 Node.js 22.12+、npm 11.21.1 和 Python 3.12。安装依赖、准备 PDF.js、Pandoc、LibreOffice 与后端，之后运行 `npm start`。完整命令、测试和打包方法见 [构建与发布](docs/development/BUILDING.md)。
 
 ```powershell
+git clone https://github.com/Creatfire/QingyePDF.git
+cd QingyePDF
 npm install -g npm@11.21.1
 npm ci
 npm start
