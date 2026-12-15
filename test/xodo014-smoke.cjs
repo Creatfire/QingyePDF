@@ -300,9 +300,15 @@ exports.run = async ({ window, app, openFiles, samplePdf, output }) => {
     const card = cards().find(c => c.querySelector('.annotCardHead').textContent.includes('直线')) || cards()[0];
     card.querySelector('.annotCardBody').click();
     for (let i = 0; i < 60 && !qingye.annotEdit.selected(); i++) await wait(50);
+    // Opening the side panel can rescale a fit-width page after the card click.
+    const viewer = ${P}.app.pdfViewer, oldScale = viewer.currentScaleValue;
+    viewer.currentScale = viewer.currentScale * 1.1;
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const overlay = ${P}.frame.contentDocument.querySelector('.qyAnnotSel');
     const picked = qingye.annotEdit.selected(), current = document.querySelector('.annotCard.isCurrent')?.dataset.key;
     qingye.annotEdit.clear();
-    return { total, tagged, filtered, selectedInPage: !!picked, cardHighlighted: current === (picked && picked.page + ':' + picked.xref) };
+    viewer.currentScaleValue = oldScale;
+    return { total, tagged, filtered, selectedInPage: !!picked && !!overlay && card.dataset.key === current, cardHighlighted: current === (picked && picked.page + ':' + picked.xref) };
   })()`);
   assert.equal(report.checks.annotPanel.tagged, 1, 'one annotation tagged');
   assert.equal(report.checks.annotPanel.filtered, 1, 'tag filter shows it alone');

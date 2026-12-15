@@ -187,7 +187,21 @@ export function createAnnotEdit({ current, applyEdit, guard, status, shapes, onS
       if (e.key === 'Delete') { e.preventDefault(); e.stopImmediatePropagation(); bar.querySelector('[data-edit="delete"]').click(); }
     }, true);
     doc.getElementById('viewerContainer')?.addEventListener('scroll', () => { if (sel?.session === s) syncBar(); }, { passive: true });
-    s.app.eventBus?.on('scalechanging', () => { if (sel?.session === s) clear(); });
+    // PDF.js can replace page children when fitting the page beside a newly opened panel.
+    // Keep the same PDF coordinates and reproject them into the resized canvas.
+    function reposition() {
+      if (sel?.session !== s) return;
+      if (!sel.pageDiv.isConnected) return clear();
+      if (!sel.overlay.isConnected) sel.pageDiv.append(sel.overlay);
+      placeOverlay();
+      syncBar();
+    }
+    s.app.eventBus?.on('scalechanging', () => {
+      if (sel?.session === s) requestAnimationFrame(reposition);
+    });
+    s.app.eventBus?.on('pagerendered', e => {
+      if (sel?.session === s && sel.page === e.pageNumber) reposition();
+    });
   }
   // From the annotation panel (0.20): select the annotation with this xref once its page is rendered.
   async function selectXref(s, pageNumber, xref) {
