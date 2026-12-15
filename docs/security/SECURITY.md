@@ -2,11 +2,11 @@
 
 ## 支持范围
 
-只有当前发布线的最新版本会收到修复。当前线是 **Windows 0.20.x**；安卓与 macOS 的构建暂时停更（见 [HANDOFF.md](../releases/HANDOFF.md)）。
+只有当前发布线的最新版本会收到修复。当前公开版本和平台构建见 [Releases](https://github.com/Creatfire/QingyePDF/releases/latest)，Android 调试包仅供测试。
 
 ## 报告问题
 
-**不要在公开 Issue 里描述安全问题。** 请用 GitHub 仓库的 “Security → Report a vulnerability” 私下提交，并尽量写明：青页版本（设置 → 关于）、Windows 版本、复现步骤、影响（能读到什么、能写到什么）、以及是否需要一个特定文件（例如加密 PDF、含脚本的 PDF、Office 文件）。
+**不要在公开 Issue 里描述安全问题。** 如仓库提供 “Security → Report a vulnerability”，请通过该入口私下提交。若入口不可用，请仅请求维护者提供私密联系渠道，不要公开复现细节或附件。私下报告时请尽量写明：青页版本（设置 → 关于）、操作系统与版本、复现步骤、影响（能读到什么、能写到什么）、以及是否需要一个特定文件（例如加密 PDF、含脚本的 PDF、Office 文件）。
 
 我们会在 7 天内确认收到，并在确认修复方案后告知计划。修复发布后可以在 Release 说明里署名致谢，或者保持匿名——你说了算。
 
