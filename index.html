@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>青页 PDF · PDF 阅读与 Markdown 笔记</title>
+<meta name="description" content="左边读 PDF，右边写 Markdown。摘录一段文字或一张图，日后点一下笔记里的链接，就能回到原页，看到标出的原文。"><link rel="icon" href="logo.png"><link rel="stylesheet" href="style.css"></head>
+<body><header><a class="brand" href="./"><img src="logo.png" alt="">青页 PDF</a>
+<nav><a href="https://github.com/Creatfire/QingyePDF/blob/main/docs/guide/USER-GUIDE.md">使用手册</a><a href="https://github.com/Creatfire/QingyePDF">GitHub ↗</a><a href="en.html">English</a></nav></header>
+<main><section class="hero"><div><small>QINGYE PDF &nbsp; / &nbsp; v0.24.1</small>
+<h1>读到这里，<br>就记在这里。</h1><p>左边读 PDF，右边写 Markdown。摘录一段文字或一张图，日后点一下笔记里的链接，就能回到原页，看到标出的原文。</p>
+<div class="actions"><a class="primary" href="#download">下载青页 PDF ↓</a><a href="https://github.com/Creatfire/QingyePDF/releases/latest">版本说明 ↗</a></div></div>
+<div><figure><a id="full" href="notes-split.png"><img id="shot" width="1280" height="940" style="height:auto" src="notes-split.png" alt="分屏笔记"></a></figure><div class="tabs"><button type="button" aria-pressed="true" data-src="notes-split.png">分屏笔记</button><button type="button" aria-pressed="false" data-src="region.png">框选图表</button><button type="button" aria-pressed="false" data-src="scroll-sync.png">滚动联动</button><button type="button" aria-pressed="false" data-src="library.png">全库搜索</button><button type="button" aria-pressed="false" data-src="citation.png">引用信息</button></div></div></section>
+<section id="download"><small>01 &nbsp; / &nbsp; DOWNLOAD</small><h2>选择你的设备</h2>
+<div class="grid"><div><h3>Windows</h3><p>Windows 10 / 11 · x64</p><a href="https://github.com/Creatfire/QingyePDF/releases/download/v0.24.1/QingyePDF-0.24.1-Setup-x64.exe">安装版 ↓</a><a href="https://github.com/Creatfire/QingyePDF/releases/download/v0.24.1/QingyePDF-0.24.1-win-x64.zip">ZIP ↓</a></div>
+<div><h3>macOS</h3><p>按 Mac 芯片选择磁盘映像</p><a href="https://github.com/Creatfire/QingyePDF/releases/download/v0.24.1/QingyePDF-0.24.1-mac-arm64.dmg">Apple silicon ↓</a><a href="https://github.com/Creatfire/QingyePDF/releases/download/v0.24.1/QingyePDF-0.24.1-mac-x64.dmg">Intel ↓</a></div>
+<div><h3>Android</h3><p>调试版，仅供测试</p><a href="https://github.com/Creatfire/QingyePDF/releases/download/v0.24.1/QingyePDF-0.24.1-android-debug.apk">APK ↓</a></div></div>
+<p><a href="https://github.com/Creatfire/QingyePDF/releases/tag/v0.24.1">查看 SHA-256 校验文件 ↗</a></p></section>
+<section><small>02 &nbsp; / &nbsp; LOCAL FIRST</small><h2>离线阅读，无需账号</h2>
+<p>阅读和批注在设备上完成。桌面版首次转换 Office 文件时会询问是否下载 LibreOffice（约 300–400 MB）。若启用 AI，问题和相关文档片段可能发送到你配置的模型服务。</p></section></main>
+<footer><span>Qingye PDF · AGPL-3.0-only</span><nav><a href="https://github.com/Creatfire/QingyePDF/issues/new/choose">反馈问题</a><a href="https://github.com/Creatfire/QingyePDF/blob/main/docs/development/CONTRIBUTING.md">参与贡献</a></nav></footer>
+<script>
+const tabs=document.querySelectorAll('button'),shot=document.querySelector('#shot');
+for(const tab of tabs)tab.onclick=()=>{
+ for(const item of tabs)item.setAttribute('aria-pressed',String(item===tab));
+ shot.src=document.querySelector('#full').href=tab.dataset.src;
+ shot.alt=tab.textContent;
+};
+</script></body></html>

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Qingye PDF · PDF reader and Markdown notes</title>
+<meta name="description" content="Read a PDF alongside your Markdown notes. Save a passage or figure, then click its link to see the original selection highlighted on the page."><link rel="icon" href="logo.png"><link rel="stylesheet" href="style.css"></head>
+<body><header><a class="brand" href="./"><img src="logo.png" alt="">Qingye PDF</a>
+<nav><a href="https://github.com/Creatfire/QingyePDF/blob/main/README.en.md">Quick start</a><a href="https://github.com/Creatfire/QingyePDF">GitHub ↗</a><a href="index.html">中文</a></nav></header>
+<main><section class="hero"><div><small>QINGYE PDF &nbsp; / &nbsp; v0.24.1</small>
+<h1>Keep notes close<br>to the source.</h1><p>Read a PDF alongside your Markdown notes. Save a passage or figure, then click its link to see the original selection highlighted on the page.</p>
+<div class="actions"><a class="primary" href="#download">Download ↓</a><a href="https://github.com/Creatfire/QingyePDF/releases/latest">Release notes ↗</a></div></div>
+<div><figure><a id="full" href="notes-split.png"><img id="shot" width="1280" height="940" style="height:auto" src="notes-split.png" alt="Split view"></a></figure><div class="tabs"><button type="button" aria-pressed="true" data-src="notes-split.png">Split view</button><button type="button" aria-pressed="false" data-src="region.png">Figures</button><button type="button" aria-pressed="false" data-src="scroll-sync.png">Page sync</button><button type="button" aria-pressed="false" data-src="library.png">Search</button><button type="button" aria-pressed="false" data-src="citation.png">Citations</button></div></div></section>
+<section id="download"><small>01 &nbsp; / &nbsp; DOWNLOAD</small><h2>Choose your platform</h2>
+<div class="grid"><div><h3>Windows</h3><p>Windows 10 / 11 · x64</p><a href="https://github.com/Creatfire/QingyePDF/releases/download/v0.24.1/QingyePDF-0.24.1-Setup-x64.exe">Installer ↓</a><a href="https://github.com/Creatfire/QingyePDF/releases/download/v0.24.1/QingyePDF-0.24.1-win-x64.zip">ZIP ↓</a></div>
+<div><h3>macOS</h3><p>Select a DMG for your chip</p><a href="https://github.com/Creatfire/QingyePDF/releases/download/v0.24.1/QingyePDF-0.24.1-mac-arm64.dmg">Apple silicon ↓</a><a href="https://github.com/Creatfire/QingyePDF/releases/download/v0.24.1/QingyePDF-0.24.1-mac-x64.dmg">Intel ↓</a></div>
+<div><h3>Android</h3><p>Debug build for testing only</p><a href="https://github.com/Creatfire/QingyePDF/releases/download/v0.24.1/QingyePDF-0.24.1-android-debug.apk">APK ↓</a></div></div>
+<p><a href="https://github.com/Creatfire/QingyePDF/releases/tag/v0.24.1">View SHA-256 checksums ↗</a></p></section>
+<section><small>02 &nbsp; / &nbsp; LOCAL FIRST</small><h2>Read offline without an account</h2>
+<p>Reading and annotation work locally. Desktop Office conversion prompts for a one-time LibreOffice download of about 300–400 MB. Optional AI features may send questions and document excerpts to your configured provider.</p></section></main>
+<footer><span>Qingye PDF · AGPL-3.0-only</span><nav><a href="https://github.com/Creatfire/QingyePDF/issues/new/choose">Report an issue</a><a href="https://github.com/Creatfire/QingyePDF/blob/main/docs/development/CONTRIBUTING.md">Contribute</a></nav></footer>
+<script>
+const tabs=document.querySelectorAll('button'),shot=document.querySelector('#shot');
+for(const tab of tabs)tab.onclick=()=>{
+ for(const item of tabs)item.setAttribute('aria-pressed',String(item===tab));
+ shot.src=document.querySelector('#full').href=tab.dataset.src;
+ shot.alt=tab.textContent;
+};
+</script></body></html>
