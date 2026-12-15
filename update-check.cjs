@@ -19,7 +19,7 @@ function compareVersions(a, b) {
   return x.pre.localeCompare(y.pre, 'en', { numeric: true });
 }
 
-async function checkForUpdate({ current, fetch, timeout = 15000 }) {
+async function checkForUpdate({ current, fetch, timeout = 15000, platform = process.platform, arch = process.arch }) {
   const controller = new AbortController(), timer = setTimeout(() => controller.abort(), timeout);
   let response;
   try { response = await fetch(LATEST, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'QingyePDF/' + current }, signal: controller.signal }); }
@@ -31,7 +31,13 @@ async function checkForUpdate({ current, fetch, timeout = 15000 }) {
   const latest = String(release.tag_name || '').replace(/^v/i, '');
   const assets = Array.isArray(release.assets) ? release.assets : [];
   const pick = re => assets.find(a => re.test(a.name || ''));
-  const installer = pick(/Setup.*\.exe$/i), zip = pick(/\.zip$/i);
+  const windows = platform === 'win32' && arch === 'x64';
+  let installer;
+  if (windows) installer = pick(/-Setup-x64\.exe$/i);
+  if (platform === 'darwin' && ['arm64', 'x64'].includes(arch)) {
+    installer = assets.find(a => a.name?.endsWith(`-mac-${arch}.dmg`));
+  }
+  const zip = windows ? pick(/-x64\.zip$/i) : null;
   const url = RELEASE_PAGE.test(release.html_url || '') ? release.html_url : `https://github.com/${REPO}/releases`;
   return {
     current, latest, newer: !!latest && compareVersions(latest, current) > 0, url,

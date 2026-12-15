@@ -8,7 +8,7 @@ name: android
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'release-*']
     tags: ['v*']
     paths: ['mobile/**', 'ui/**', 'vendor/**', 'backend/worker.py', '*.cjs', '.github/workflows/android.yml']
   pull_request:
