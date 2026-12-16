@@ -119,11 +119,21 @@ for (const folder of [
     (p) => !p.endsWith('.map') && !p.includes('compressed.tracemonkey') && !p.includes('sample-guide-touch'),
   );
 const read = (p) => fs.readFileSync(p, 'utf8');
+// PDF.js runs in two additional JS realms. Older system WebViews need
+// Map.getOrInsertComputed and other recent standard APIs in all three.
+const compat = read('mobile/src/ui/polyfills.js');
+put(web + '/ui/compat.js', compat);
+const viewer = web + '/vendor/pdfjs/web/viewer.html';
+const worker = web + '/vendor/pdfjs/build/pdf.worker.mjs';
+const html = read(viewer).replace('<script src="../build/pdf.mjs"', '<script src="../../../ui/compat.js"></script><script src="../build/pdf.mjs"');
+if (!html.includes('ui/compat.js')) throw Error('Unexpected PDF.js viewer template');
+put(viewer, html);
+put(worker, compat + '\n' + read(worker));
 put(
   web + '/ui/index.html',
   read('ui/index.html').replace(
     '<script type="module"',
-    '<script src="bridge.js"></script><script type="module"',
+    '<script src="compat.js"></script><script src="bridge.js"></script><script type="module"',
   ),
 );
 put(

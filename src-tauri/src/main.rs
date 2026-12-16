@@ -129,6 +129,14 @@ fn shell(w: &WebviewWindow, v: &Value) -> tauri::Result<()> {
 }
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let started = std::time::Instant::now();
+    // The Windows resource resolver can return a verbatim path. Node's main
+    // module resolver expects a conventional drive path (or a relative path).
+    #[cfg(windows)]
+    let res = std::env::current_exe()?
+        .parent()
+        .ok_or("Missing program directory")?
+        .to_owned();
+    #[cfg(not(windows))]
     let res = app.path().resource_dir()?;
     let runtime = tempfile::Builder::new().prefix("qingye-").tempdir()?;
     let dir = runtime.path();
@@ -156,7 +164,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         command.creation_flags(0x08000000);
     }
     let mut child = command
-        .arg(res.join("service/host.cjs"))
+        .arg("service/host.cjs")
         .args(std::env::args_os().skip(1))
         .env_remove("NODE_OPTIONS")
         .env_remove("NODE_PATH")

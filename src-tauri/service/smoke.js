@@ -23,7 +23,20 @@
     const inspected = await desktop.toolsJob(doc.id, doc.bytes, { action: 'inspect' });
     await log('smoke: PDF backend ' + inspected.data.pages);
 
-    await qingye.addDocuments([doc]);
+    const timer = setTimeout(() => {
+      const frame = document.querySelector('.viewerPanel iframe');
+      const viewer = frame?.contentWindow?.PDFViewerApplication;
+      log('smoke: PDF load pending ' + JSON.stringify({
+        browser: navigator.userAgent, state: frame?.contentDocument?.readyState,
+        initialized: viewer?.initialized, pages: viewer?.pdfDocument?.numPages,
+        dom: frame?.contentDocument?.body?.innerText?.slice(-180),
+      }));
+    }, 12000);
+    try {
+      await qingye.addDocuments([doc]);
+    } finally {
+      clearTimeout(timer);
+    }
     await wait(
       () =>
         document.querySelector('.viewerPanel iframe')?.contentDocument?.querySelector('.page canvas')?.width >
