@@ -395,6 +395,7 @@ async function addDocument(info) {
     childDoc.documentElement.style.colorScheme = document.body.classList.contains('dark') ? 'dark' : 'light';
     // Route every PDF.js save entry to the same native save path, with no fallback to original bytes.
     s.app.save = s.app.download = s.app.downloadOrSave = () => guard(() => saveSession(s, false));
+    if (api.printPdf) frame.contentWindow.print = () => guard(async () => api.printPdf(await tools.snapshot(s)));
     childDoc.addEventListener('keydown', event => shortcuts.handle(event, s), true);
     childDoc.addEventListener('pointerdown',()=>{if(compareIds&&activeId!==s.id)activate(s.id);else if(notes?.has(s.id)&&activeId!==s.id)activate(s.id,{keepFocus:true});},true);
     childDoc.addEventListener('drop', event => { event.preventDefault(); event.stopImmediatePropagation(); guard(() => dropFiles(event.dataTransfer.files)); }, true);

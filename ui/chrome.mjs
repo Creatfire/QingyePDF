@@ -72,7 +72,7 @@ export function createChrome({ api, current, guard, navigation, status, shapes, 
   const annotateMenu = $('annotateMenu');
   const readerButton = (s, id) => s?.frame.contentDocument?.getElementById(id);
   const available = (s, id) => { const b = readerButton(s, id); return !!b && !b.disabled && !b.closest('.hidden,[hidden]'); };
-  function editorMode(s) { return s?.loaded ? s.app.pdfViewer.annotationEditorMode : 0; }
+  function editorMode(s) { return s?.loaded ? (s.app?.pdfViewer?.annotationEditorMode ?? 0) : 0; }
   function useTool(s, id) {
     if (!s?.loaded) return;
     if (!$('directEditor').hidden) { status('请先应用或取消当前页面编辑，再使用批注工具。'); return; }

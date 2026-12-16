@@ -411,8 +411,8 @@ app.whenReady().then(async () => {
     try {
     // Office imports keep their layout through LibreOffice (downloaded on first use); other formats use the backend.
     const viaOffice=request.action==='import'&&officeConvert.isOffice(record.path)&&request.officeLayout!=='reflow';
-    if(viaOffice&&!officeConvert.sofficePath(office.options())&&!office.canInstall())throw new Error(T('LibreOffice 转换引擎尚未安装；可以在“版式”中选择内容重排。'));
-    const result=viaOffice?{files:[{name:'result.pdf',bytes:(await officeConvert.toPdf(record.path,{...office.options(),signal:controller.signal,onProgress:p=>{if(p.stage==='downloading'||p.stage==='installing')window.webContents.send('job-progress',jobId,{label:p.stage==='downloading'?'下载转换引擎 (MB)':'安装转换引擎',done:p.done,total:p.total});}})).bytes}],note:'已用 LibreOffice 按原版式转换。'}
+    const rustOffice=request.officeLayout!=='libreoffice'||require('./rust-engine.cjs').only;
+    const result=viaOffice?{files:[{name:'result.pdf',bytes:(await officeConvert.toPdf(record.path,{...office.options(),preferRust:rustOffice,signal:controller.signal,onProgress:p=>{if(p.stage==='downloading'||p.stage==='installing')window.webContents.send('job-progress',jobId,{label:p.stage==='downloading'?'下载转换引擎 (MB)':'安装转换引擎',done:p.done,total:p.total});}})).bytes}],note:'已转换为 PDF，请核对字号、分页和图表。'}
       :await runOffline({bytes:value,request:safe,packaged:app.isPackaged,resources:process.resourcesPath,assets,inputs,inputName:record.name,signal:controller.signal,onProgress:data=>window.webContents.send('job-progress',jobId,data)});
     if(controller.signal.aborted) throw new Error('任务已取消。');
     if(request.action==='inspect'||request.action==='redact-find') return {data:result.data,note:result.note};
@@ -586,7 +586,7 @@ app.whenReady().then(async () => {
     return paths;
   });
   const mdIpc = require('./markdown-ipc.cjs'); const mdCtx = { handle, getWindow: () => window, dialog, shell, app, BrowserWindow, documents, documentById, openFiles, atomicWrite, fingerprint, digest, preferences, persist, watchMarkdown, key, command,
-    officePdf: async (file, signal, progress) => { if (!officeConvert.isOffice(file) || (!officeConvert.sofficePath(office.options()) && !office.canInstall())) return null; progress?.('正在用 LibreOffice 按原版式转换…'); return (await officeConvert.toPdf(file, { ...office.options(), signal, onProgress: p => { if (p.stage === 'downloading' || p.stage === 'installing') progress?.(p.text); } })).bytes; } };
+    officePdf: async (file, signal, progress) => { if (!officeConvert.isOffice(file) || (!officeConvert.sofficePath(office.options()) && !office.canInstall())) return null; progress?.('正在用 LibreOffice 按原版式转换…'); return (await officeConvert.toPdf(file, { ...office.options(), preferRust:false, signal, onProgress: p => { if (p.stage === 'downloading' || p.stage === 'installing') progress?.(p.text); } })).bytes; } };
   mdIpc.register(mdCtx);
   converterLifecycle = require('./converter-ipc.cjs').register(mdCtx);
   require('./ai-ipc.cjs').register({ ...mdCtx, session, safeStorage, testMode: smoke || safety || benchmark });

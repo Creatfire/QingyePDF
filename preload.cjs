@@ -4,6 +4,7 @@ contextBridge.exposeInMainWorld('desktop', {
   checkUpdate: () => ipcRenderer.invoke('check-update'),
   openReleasePage: url => ipcRenderer.invoke('open-release-page', url),
   platform: process.platform,
+  rustOnly: process.argv.includes('--qingye-rust-only'),
   titleBarTheme: dark => ipcRenderer.invoke('title-bar-theme', !!dark),
   windowState: () => ipcRenderer.invoke('window-state'),
   // Window style (0.9.2): read once, synchronously, so the first frame is drawn in the right style.

@@ -19,7 +19,7 @@ function createWindowShell(ctx) {
 
   function create() {
     window = new BrowserWindow({ width: 1360, height: 940, minWidth: 920, minHeight: 640, show: false, title: T('青页 PDF'), icon: path.join(__dirname, 'ui', 'icon.png'), backgroundColor: '#eef3f0',
-      titleBarStyle: 'hidden', ...(process.platform === 'darwin' ? { trafficLightPosition: { x: 14, y: 12 } } : { titleBarOverlay: titleBar(false) }), autoHideMenuBar: true, webPreferences: { preload: path.join(__dirname, 'preload.cjs'), nodeIntegration: false, contextIsolation: true, sandbox: true, spellcheck: true, offscreen } });
+      titleBarStyle: 'hidden', ...(process.platform === 'darwin' ? { trafficLightPosition: { x: 14, y: 12 } } : { titleBarOverlay: titleBar(false) }), autoHideMenuBar: true, webPreferences: { additionalArguments: require('./rust-engine.cjs').only ? ['--qingye-rust-only'] : [], preload: path.join(__dirname, 'preload.cjs'), nodeIntegration: false, contextIsolation: true, sandbox: true, spellcheck: true, offscreen } });
     window.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:\/\//i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
     window.webContents.on('will-navigate', event => event.preventDefault());
     window.webContents.on('context-menu', async (_event, params) => {

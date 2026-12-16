@@ -1,0 +1,12 @@
+{
+  "productName": "QingyePDF",
+  "identifier": "com.qingye.pdf.tauri",
+  "build": {"frontendDist": "web"},
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' blob: data:; connect-src 'self' ipc: http://ipc.localhost blob: data:; object-src 'none'; base-uri 'none'; frame-src 'self'"
+    }
+  },
+  "bundle": {"active": false}
+}
