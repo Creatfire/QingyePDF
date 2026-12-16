@@ -1,6 +1,6 @@
 {
   "app": "QingyePDF",
-  "version": "0.24.1",
+  "version": "0.30.0",
   "renumberedFrom": "0.15.0",
   "supersedes": "v0.17.0 (abandoned broken line; archived on archive/0.17-broken-line)",
   "platform": [
@@ -18,7 +18,7 @@
     "dmg",
     "apk"
   ],
-  "artifactName": "QingyePDF-0.24.1-Setup-x64.exe",
+  "artifactName": "QingyePDF-0.30.0-Setup-x64.exe",
   "strategy": "reuse bundled official Pandoc engine with Qingye GUI",
   "pandocVersion": "3.12",
   "runtimePandocDependency": true,
@@ -31,7 +31,7 @@
     "MacOS (drawn traffic lights, rounded corners, glass; optional Windows 11 acrylic)"
   ],
   "acceptance": [
-    "0.24.1: GitHub Actions builds Windows x64, macOS arm64 and Intel, and Android."
+    "0.30.0: GitHub Actions builds Windows x64, macOS arm64 and Intel, and Android; local Apple Silicon Tauri 2 + Rust + Node/MuPDF preview verified."
   ],
   "newFeatures": [
     "Resident Python worker pool: local PDF operations reuse a warm engine process, hot calls about 42.5x faster",
@@ -47,16 +47,16 @@
     "scripts/prepare-pdfjs.mjs strips .map files, the demo PDF and unused locales (en-US, zh-CN, zh-TW, ja, ko kept, locale.json filtered case-insensitively); package.json adds electronLanguages (keeping both hyphenated Windows .pak and underscore macOS .lproj locales) and asar exclusions",
     "scripts/build-backend.sh / .ps1: PyInstaller excludes tkinter, unittest, pip, setuptools and other unused modules, then removes mupdf-devel and __pycache__"
   ],
-  "buildRevision": "0.24.1",
+  "buildRevision": "0.30.0",
   "fixes": [
     "See docs/history/CHANGELOG.md"
   ],
   "crossBuilt": false,
   "otherArtifacts": [
-    "QingyePDF-0.24.1-win-x64.zip",
-    "QingyePDF-0.24.1-mac-arm64.dmg",
-    "QingyePDF-0.24.1-mac-x64.dmg",
-    "QingyePDF-0.24.1-android.apk"
+    "QingyePDF-0.30.0-win-x64.zip",
+    "QingyePDF-0.30.0-mac-arm64.dmg",
+    "QingyePDF-0.30.0-mac-x64.dmg",
+    "QingyePDF-0.30.0-android.apk"
   ],
   "testSideCorrections": [],
   "pdfjsModified": true,

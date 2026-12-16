@@ -1,6 +1,6 @@
 {
   "name": "qingye-pdf",
-  "version": "0.24.1",
+  "version": "0.30.0",
   "description": "Local-first open-source PDF reader with tabs and annotations",
   "author": "Qingye PDF contributors",
   "license": "AGPL-3.0-only",
@@ -10,7 +10,12 @@
     "npm": ">=11.21.1 <12"
   },
   "scripts": {
-    "start": "electron .",
+    "smoke:tauri": "node scripts/smoke-tauri.cjs",
+    "preview:tauri": "node scripts/build-tauri.cjs",
+    "preview:rust": "node scripts/build-rust-preview.cjs",
+    "build:rust": "cargo build --manifest-path rust/qingye-convert/Cargo.toml --release --locked",
+    "start": "node scripts/start-desktop.cjs",
+    "start:electron": "electron .",
     "prepare:pdfjs": "node scripts/prepare-pdfjs.mjs",
     "lint": "oxlint",
     "check:docs": "node scripts/check-docs.cjs",
@@ -60,6 +65,7 @@
       "preload.cjs",
       "core.cjs",
       "offline.cjs",
+      "offline-program.cjs",
       "qingye-protocol.cjs",
       "window-shell.cjs",
       "installer-hooks.cjs",
@@ -95,6 +101,7 @@
       "i18n-main.cjs",
       "file-associations.cjs",
       "pandoc-engine.cjs",
+      "rust-engine.cjs",
       "pandoc-markdown.cjs",
       "office-convert.cjs",
       "update-check.cjs",
@@ -134,6 +141,7 @@
       "ko"
     ],
     "extraResources": [
+      { "from": "rust/qingye-convert/target/release", "to": "rust", "filter": ["qingye-convert", "qingye-convert.exe"] },
       {
         "from": "backend/bin/QingyeWorker",
         "to": "backend",
@@ -180,7 +188,7 @@
       "artifactName": "QingyePDF-${version}-Setup-x64.${ext}"
     },
     "extraMetadata": {
-      "buildRevision": "0.24.1"
+      "buildRevision": "0.30.0"
     },
     "afterPack": "scripts/after-pack.cjs",
     "mac": {

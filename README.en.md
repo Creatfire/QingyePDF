@@ -20,7 +20,7 @@ You can also search your local library, compare PDFs, export citations, run OCR 
 
 ## Install
 
-Open [v0.24.1](https://github.com/Creatfire/QingyePDF/releases/tag/v0.24.1) and select the file ending in the suffix below. Each platform has a SHA-256 checksum file.
+Open [v0.30.0](https://github.com/Creatfire/QingyePDF/releases/tag/v0.30.0) and select the file ending in the suffix below. Each platform has a SHA-256 checksum file.
 
 | Platform | File suffix |
 | --- | --- |
@@ -47,7 +47,7 @@ npm test
 npm start
 ```
 
-For the PDF backend and conversion engines, follow the [build guide](docs/development/BUILDING.md). For a reproducible release checkout, switch to the v0.24.1 tag before installing dependencies. The main branch also contains subsequent fixes.
+For the PDF backend and conversion engines, follow the [build guide](docs/development/BUILDING.md). For a reproducible release checkout, switch to the v0.30.0 tag before installing dependencies. The main branch also contains subsequent fixes.
 
 ## Contribute
 

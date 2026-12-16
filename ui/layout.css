@@ -16,17 +16,17 @@ body[data-mode="md"] #workspace { background: var(--surface); }
 
 /* Home page: see home.css */
 
-/* ——— Markdown top bar: menus on the left, view controls on the right ——— */
-.mdPanel .mdMenubar { gap: 2px; padding: 0 10px 0 8px; min-height: 42px; height: 42px; background: var(--surface); border-bottom: 1px solid var(--line); }
-.mdPanel .mdMenubar > button.mdMenuTop { height: 30px; padding: 0 10px; font-size: var(--fs-md); }
+/* ——— Markdown top bar: 38px height matching PDF toolbar ——— */
+.mdPanel .mdMenubar { gap: 2px; padding: 0 10px 0 8px; min-height: var(--appbar-h, 38px); height: var(--appbar-h, 38px); background: var(--surface); border-bottom: 1px solid var(--line); }
+.mdPanel .mdMenubar > button.mdMenuTop { height: 26px; padding: 0 8px; font-size: var(--fs-sm); border-radius: var(--radius-sm); }
 .mdPanel.noMenubar .mdMenubar { display: flex; }
 .mdPanel.noMenubar .mdMenubar > .mdMenuTop { display: none; }
-.mdMenubar .mdMenuIcon { width: 32px; height: 32px; border-radius: var(--radius); --icon-size: 16px; color: var(--ink-2); }
+.mdMenubar .mdMenuIcon { width: 26px; height: 26px; border-radius: var(--radius-sm); --icon-size: 15px; color: var(--ink-2); }
 .mdMenubar .mdMenuIcon:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
-.mdMenubar .mdMenuIcon[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
-.mdMenubar .mdModes { margin: 0 6px; padding: 3px; border-radius: var(--radius); flex: none; }
-.mdMenubar .mdModes button { flex: none; height: 26px; padding: 0 12px; font-size: var(--fs-md); border-radius: var(--radius-sm); }
-.mdMenubar .mdSaveButton { width: auto; min-width: 74px; padding: 0 12px 0 10px; gap: 6px; margin-left: 4px; border: 1px solid var(--line); font-size: var(--fs-md); color: var(--muted); }
+.mdMenubar .mdMenuIcon[aria-pressed="true"] { background: var(--active); color: var(--accent); }
+.mdMenubar .mdModes { margin: 0 6px; padding: 2px; border-radius: var(--radius); flex: none; }
+.mdMenubar .mdModes button { flex: none; height: 22px; padding: 0 9px; font-size: var(--fs-sm); border-radius: 4px; }
+.mdMenubar .mdSaveButton { width: auto; min-width: 68px; height: 26px; padding: 0 10px 0 8px; gap: 5px; margin-left: 4px; border: 1px solid var(--line); border-radius: var(--radius-sm); font-size: var(--fs-sm); color: var(--muted); }
 .mdMenubar .mdSaveButton .label { white-space: nowrap; }
 .mdMenubar .mdSaveButton.isDirty { background: var(--accent); border-color: transparent; color: var(--on-accent); font-weight: 600; }
 .mdMenubar .mdSaveButton.isDirty:hover:not(:disabled) { background: var(--accent-hover); color: var(--on-accent); }
@@ -46,12 +46,12 @@ body[data-mode="md"] #workspace { background: var(--surface); }
 .mdStatusInfo { font-variant-numeric: tabular-nums; color: var(--faint); padding-left: 10px; border-left: 1px solid var(--line); }
 .mdPanel .mdPill { display: none !important; }
 
-/* ——— Sidebar: two tabs, no close button (the top bar toggles it) ——— */
-.mdOutline { width: 256px; background: var(--surface-2); }
-.mdSideTabs { padding: 10px 12px 6px; gap: 4px; }
-.mdSideTabs button { height: 28px; padding: 0 12px; }
-.mdOutlineFilter { margin: 2px 12px 8px; }
-.mdOutlineItem { padding-top: 6px; padding-bottom: 6px; }
+/* ——— Sidebar: 248px hairline outline/files inspector ——— */
+.mdOutline { width: 248px; background: var(--surface-2); }
+.mdSideTabs { padding: 0 10px; gap: 4px; }
+.mdSideTabs button { height: 24px; padding: 0 10px; font-size: var(--fs-xs); }
+.mdOutlineFilter { margin: 2px 10px 6px; }
+.mdOutlineItem { padding-top: 5px; padding-bottom: 5px; font-size: var(--fs-sm); }
 .mdOutlineItem[data-level="1"] { font-weight: 650; }
 .mdOutlineItem:not(.isCurrent):hover { background: var(--hover); }
 
@@ -99,7 +99,7 @@ body[data-mode="md"] #workspace { background: var(--surface); }
 }
 @media (prefers-reduced-motion: reduce) { .mdProgress > i { transition: none; } }
 @media print { .mdStatusBar, .mdProgress { display: none !important; } }
-.mdSideTabs { height: 42px; padding: 0 12px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.mdSideTabs { height: 34px; padding: 0 10px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
 /* Menu bar drop-downs show one check mark (left), not two */
 .mdDrop .menuItem[aria-checked="true"]::after { display: none; }
 .mdDrop .menuItem[aria-checked="true"] { font-weight: 500; color: var(--ink); }

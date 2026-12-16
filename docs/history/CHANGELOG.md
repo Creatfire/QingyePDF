@@ -1,3 +1,39 @@
+# 0.30.0 · 全站二级界面视觉统一与多端发布
+
+**二级界面全面对齐「精工阅览台」规范**
+- Markdown 编辑器顶栏高度与 PDF 工具栏统一为 38px（切换标签零跳动），侧栏收窄至 248px。
+- AI 协作侧栏取消侧边阴影改用 1px 细线分隔，头部对齐 38px，去除渐变块与胶囊标签，统一 6px/8px 圆角。
+- 文档转换中心、文档库、引用弹窗、设置弹窗、页面管理、工具箱与双栏笔记浮标全部收紧至 26–28px 原生桌面密度与等宽数字排版。
+- 全量版本号同步至 `0.30.0`（Android `versionCode 3000`），通过 181 项单元测试、文档校验与 Tauri 2 端到端冒烟验收。
+
+# 0.29.0 · 「双区命令工作台」全新首页重设计
+
+- 彻底重做首页布局，严格保留青页青绿浅/深色配色，告别旧版巨型网页搜索栏、渐变大圆角卡片、粗黑分隔线与假 3D 书架底板。
+- 顶部压缩为 46px 紧凑命令栏（全能搜索框 `⌘K` + 打开文档 + 新建笔记 + 问候与日期）。
+- 主区采用 1px 细线左右双栏：左侧承载横向 1px 细边「继续阅读」条与扁平精工书架（含合集筛选）；右侧 380px 检视栏常驻笔记、摘录、工作区与 2 列常用 PDF 工具矩阵。
+
+# 0.28.0 · 「精工阅览台」主框架与 PDF 阅读工作台重设计
+
+- 全套外壳切至原生 macOS 桌面密度：标题栏压至 36px（扁平圆角标签）、左侧导航栏从 68px 笨重方块收为 48px 细窄图标轨、PDF 工具栏压至 38px、状态栏压至 24px 并采用等宽数字页码。
+- 批注工具带改为画布上沿 34px 磨砂悬浮胶囊，不再向下推挤文档区域，彻底消除顶部三层叠层。
+- 侧栏升级为 272px 无阴影细线检视器，沉淀 `PRODUCT.md`、`DESIGN.md` 与 `.impeccable/design.json` 设计系统规范。
+
+# 0.27.0 · 纯 Node + MuPDF 离线 PDF 引擎（移除 Python 运行时）
+
+- 新增 `src-tauri/service/pdf/`（`worker.mjs`、`core.mjs`、`pages.mjs`、`annotations.mjs`、`paint.mjs`、`formats.mjs`、`raster.mjs`）与 `offline-program.cjs` 路由，使用纯 Node + MuPDF 替代原 PyInstaller Python 后端。
+- 扫描页 OCR 对接 macOS 原生能力（`native ocr`），补充 7 项 `test/tauri-pdf.cjs` 引擎专项测试。
+- Apple Silicon Tauri 2 应用包体积进一步压缩至约 75.9 MB（相比旧版 Electron 减少约 83%）。
+
+# 0.26.0 · Tauri 2 原生桌面外壳与 Swift 辅助程序
+
+- 新增 `src-tauri/`（Rust 主外壳 + 系统 WKWebView + `native.swift` 原生文件对话框/打印/钥匙串/网页导出 + 匿名管道独立 Node 业务服务）。
+- 新增 `scripts/build-tauri.cjs`、`scripts/smoke-tauri.cjs`、`scripts/start-desktop.cjs` 与 `scripts/verify-tauri.mjs`，Apple Silicon 本地默认入口切换为 Tauri 2，其他平台保留 Electron 兼容路径。
+
+# 0.25.0 · Rust 独立文档转换引擎
+
+- 新增 `rust/qingye-convert` 与 `rust-engine.cjs`，转换中心、Markdown 编辑器和 Office 打开流程支持脱离 Pandoc 与 LibreOffice 独立运行。
+- 支持单文件/批量/合并转换、DOCX/XLSX/PPTX 版式 PDF、学术 Word（公式、脚注、目录、BibTeX/CSL、参考模板）与结构化 XML/RTF 读取，新增 `test/rust-converter.test.cjs` 与 `npm run preview:rust`。
+
 # 0.24.1 · 修复 Windows 安装包语言裁剪
 
 `0.24.0` 在 `electronLanguages` 中只列了 macOS 使用的下划线形式（`zh_CN`、`zh_TW`、`en_US`），导致 Windows 打包时将连字符命名的 `zh-CN.pak`、`zh-TW.pak`、`en-US.pak` 一并裁剪，打出的 Windows 包回退为英文界面。现同时保留两种命名并补充打包一致性测试，重新发布多端构建。

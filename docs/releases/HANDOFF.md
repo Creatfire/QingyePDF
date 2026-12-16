@@ -1,4 +1,8 @@
-# 青页 PDF 0.24.1 开发交接
+# 青页 PDF 0.30.0 开发交接
+
+基于 `main`（整合 `0.25.0`–`0.30.0` 六个阶段更新）。包含 Rust 独立文档转换引擎（`0.25.0`）、Apple Silicon macOS Tauri 2 桌面外壳（`0.26.0`）、纯 Node + MuPDF 无 Python 离线 PDF 引擎（`0.27.0`）以及全套「精工阅览台 + 双区命令工作台首页」界面重设计（`0.28.0`–`0.30.0`）。发布标签 `v0.30.0` 由 GitHub Actions 构建 Windows、macOS 与 Android 多端安装包；Apple Silicon 本地 Tauri 2 预览包（约 75.9 MB）已通过端到端冒烟与 7 项 PDF 引擎测试。详细演进见 [更新记录](../history/CHANGELOG.md)。
+
+## 0.24.1 的交接内容
 
 基于 `release-0.24`。发布标签 `v0.24.1` 由 GitHub Actions 构建 Windows 安装包与 ZIP、macOS arm64 与 Intel DMG、Android APK。`v0.24.0` 因 `electronLanguages` 仅保留下划线形式导致 Windows 打包漏掉 `zh-CN.pak` 而在 `Packaged smoke` 失败；本版已同时保留连字符与下划线语言代码。`v0.23.0` 的桌面构建因 LibreOffice 26.2.6 官方地址失效而没有安装包；`v0.23.1` 的 Windows 测试在没有盘符的 file 链接上失败；`v0.23.2` 的 Windows 冒烟测试在移动矩形后超时，没有安装包。改动见 [更新记录](../history/CHANGELOG.md)。
 

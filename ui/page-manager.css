@@ -1,17 +1,17 @@
 /* Visual page manager (0.20, page-manager.mjs). */
 .pageManager { width: min(1180px, calc(100vw - 32px)); height: min(820px, calc(100vh - 32px)); max-width: none; max-height: none; padding: 0; display: none; flex-direction: column; border-radius: var(--radius-lg); overflow: hidden; }
 .pageManager[open] { display: flex; }
-.pmHead { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 18px 12px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-.pmHead h2 { margin: 0; font-size: var(--fs-h); }
-.pmHead p { margin: 2px 0 0; color: var(--muted); font-size: var(--fs-sm); max-width: 40ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pmTools { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
-.pmTools button { height: 30px; }
+.pmHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; background: var(--surface); }
+.pmHead h2 { margin: 0; font-size: var(--fs-lg); font-weight: 600; }
+.pmHead p { margin: 2px 0 0; color: var(--muted); font-size: var(--fs-xs); max-width: 40ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pmTools { display: flex; align-items: center; gap: 3px; flex-wrap: wrap; }
+.pmTools button { height: 26px; padding: 0 8px; font-size: var(--fs-xs); border-radius: var(--radius-sm); }
 #pmRotateLeft::before { transform: scaleX(-1); }
-.pmSep { width: 1px; height: 20px; background: var(--line); margin: 0 4px; }
-.pmGrid { flex: 1; overflow: auto; padding: 18px; display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 16px; align-content: start; background: var(--surface-2, color-mix(in srgb, var(--ink) 4%, var(--surface))); outline: none; }
-.pmCard { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 8px 8px; border-radius: var(--radius); border: 2px solid transparent; background: var(--surface); cursor: grab; user-select: none; box-shadow: 0 1px 2px rgb(0 0 0 / .06); }
-.pmCard:hover { border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
-.pmCard.isSelected { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+.pmSep { width: 1px; height: 14px; background: var(--line); margin: 0 3px; }
+.pmGrid { flex: 1; overflow: auto; padding: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(144px, 1fr)); gap: 14px; align-content: start; background: var(--bg); outline: none; }
+.pmCard { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); cursor: grab; user-select: none; box-shadow: none; }
+.pmCard:hover { border-color: var(--line-strong); background: var(--surface-2); }
+.pmCard.isSelected { border-color: var(--accent); background: var(--accent-soft); }
 .pmCard.isInserted .pmLabel { color: var(--accent); }
 .pmCard.dropBefore::before, .pmCard.dropAfter::after { content: ""; position: absolute; top: 6px; bottom: 6px; width: 3px; border-radius: 2px; background: var(--accent); }
 .pmCard.dropBefore::before { left: -10px; } .pmCard.dropAfter::after { right: -10px; }

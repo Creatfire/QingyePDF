@@ -6,7 +6,7 @@
 
 *Read PDFs and write Markdown side by side. Follow any excerpt back to the passage or figure it came from.*
 
-当前版本为 **0.24.1**，提供 Windows 10 / 11 x64、macOS（Apple 芯片、Intel）和 Android 的安装包。Office 文件转换用的 LibreOffice 不在安装包里，第一次转换时询问并下载（约 300–400 MB）。
+当前版本为 **0.30.0**，提供 Windows 10 / 11 x64、macOS（Apple 芯片、Intel）和 Android 的安装包。Office 文件转换用的 LibreOffice 不在安装包里，第一次转换时询问并下载（约 300–400 MB）。
 
 ![PDF 与 Markdown 笔记并排](docs/images/notes-split.png)
 
@@ -31,7 +31,7 @@
 
 ## 下载与使用
 
-在 [v0.24.1 下载页](https://github.com/Creatfire/QingyePDF/releases/tag/v0.24.1) 展开 **Assets**，按文件名末尾选择。
+在 [v0.30.0 下载页](https://github.com/Creatfire/QingyePDF/releases/tag/v0.30.0) 展开 **Assets**，按文件名末尾选择。
 
 | 系统 | 文件 |
 | --- | --- |
@@ -42,6 +42,8 @@
 打开软件后可以拖入文档，或通过首页选择文件。未签名的 Windows 安装程序可能显示发布者提示；用户可核对发布时提供的 SHA-256 校验值。
 
 ## 从源码运行
+
+Apple Silicon 上的 `npm start` 默认启动 Tauri 2，首次运行会构建应用。更改源码后运行 `npm run preview:tauri` 重新打包。原 Electron 入口为 `npm run start:electron`。两套程序使用独立配置目录。构建条件及暂未验证的功能见 [Tauri 桌面说明](src-tauri/README.md)。
 
 Windows 开发环境需要 Node.js 22.12+、npm 11.21.1 和 Python 3.12。安装依赖、准备 PDF.js、Pandoc、LibreOffice 与后端，之后运行 `npm start`。完整命令、测试和打包方法见 [构建与发布](docs/development/BUILDING.md)。
 
