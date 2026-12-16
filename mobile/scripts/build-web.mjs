@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), mobile = path.resolve(here, '..'), root = path.resolve(mobile, '..'), www = path.join(mobile, 'www');
 const pkg = JSON.parse(await fs.readFile(path.join(mobile, 'package.json'), 'utf8'));
+const lite = process.argv.includes('--lite');
 const dev = process.argv.includes('--dev');
 const shim = name => path.join(mobile, 'src/shims', name);
 const replaced = { 'core.cjs': 'src/main/core.js', 'offline.cjs': 'src/main/offline.js', 'i18n-main.cjs': 'src/main/i18n-main.js', 'ai-api-server.cjs': 'src/main/ai-api-server.js' };
@@ -54,6 +55,11 @@ await fs.mkdir(path.join(www, 'vendor/pandoc'), { recursive: true });
 await fs.copyFile(path.join(mobile, 'node_modules/pandoc-wasm/src/pandoc.wasm'), path.join(www, 'vendor/pandoc/pandoc.wasm'));
 await fs.copyFile(path.join(mobile, 'node_modules/pandoc-wasm/LICENSE'), path.join(www, 'vendor/pandoc/LICENSE'));
 
+await fs.copyFile(path.join(mobile, 'src/worker/ocr.js'), path.join(www, 'ui/mobile/ocr.js'));
+if (lite) {
+  const { buildLite } = await import('./build-lite.mjs');
+  await buildLite({ mobile, root, www });
+} else {
 // PDF backend: the desktop worker.py runs in Pyodide; wheels are pinned by vendor-mobile/wheels/SHA256SUMS.
 for (const name of ['pdf-worker.js', 'qy_mobile.py']) await fs.copyFile(path.join(mobile, 'src/worker', name), path.join(www, 'ui/mobile', name));
 await fs.copyFile(path.join(root, 'backend/worker.py'), path.join(www, 'ui/mobile/worker.py'));
@@ -72,6 +78,7 @@ for (const [sum, name] of sums) {
   await fs.writeFile(path.join(pyodideOut, 'wheels', name), bytes);
 }
 await fs.writeFile(path.join(pyodideOut, 'wheels/manifest.json'), JSON.stringify(wheels));
+}
 const tess = path.join(www, 'vendor/tesseract'); await fs.mkdir(tess, { recursive: true });
 for (const name of ['tesseract-core-lstm.js', 'tesseract-core-lstm.wasm', 'tesseract-core-simd-lstm.js', 'tesseract-core-simd-lstm.wasm']) await fs.copyFile(path.join(mobile, 'node_modules/tesseract.js-core', name), path.join(tess, name));
 

@@ -1,0 +1,67 @@
+name: lite
+on:
+  push:
+    branches: [main, 'test/lite-*', 'release-*']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.24.0
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            rust/qingye-convert
+            src-tauri
+          cache-on-failure: true
+      - name: Build desktop
+        run: npm run preview:tauri
+      - name: Verify desktop
+        run: npm run smoke:tauri
+      - name: Package
+        run: node scripts/package-lite.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: QingyePDF-Lite-${{ matrix.os }}
+          path: dist/lite/*
+          if-no-files-found: error
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      - run: npm test && npm run build:lite
+      - run: npx playwright-core install --with-deps chromium && npm run test:e2e
+      - run: npx cap sync android && cd android && bash gradlew :app:assembleDebug -PqingyeLite --no-daemon
+      - run: node ../scripts/package-lite.cjs --android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: QingyePDF-Lite-Android
+          path: dist/lite/*
+          if-no-files-found: error

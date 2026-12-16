@@ -11,13 +11,15 @@
     "sync": "npm run build:web && cap sync android",
     "apk": "npm run sync && cd android && ./gradlew assembleDebug",
     "test": "node --test test/unit.test.mjs",
-    "test:e2e": "node --test test/e2e.test.mjs test/native.test.mjs test/touch012.test.mjs"
+    "test:e2e": "node --test test/e2e.test.mjs test/native.test.mjs test/touch012.test.mjs",
+    "build:lite": "node scripts/build-web.mjs --lite"
   },
   "dependencies": {
     "@bjorn3/browser_wasi_shim": "^0.4.2",
     "@capacitor/android": "^8.5.2",
     "@capacitor/core": "^8.5.2",
     "buffer": "^6.0.3",
+    "mupdf": "1.28.6",
     "pandoc-wasm": "1.1.0",
     "path-browserify": "^1.0.1",
     "pyodide": "0.29.5",

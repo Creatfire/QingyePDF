@@ -49,9 +49,16 @@ test('open a PDF through the file browser, edit through the backend, save in pla
     const saved = await window.qingye.saveSession(s, false);
     return { size: out.bytes.length, dirty: s.dirty, saved: saved !== false };
   }, doc.id);
-  assert.ok(result.size > before.length, 'stamp adds content');
+  assert.ok(result.saved && !result.dirty, 'stamp saved');
   const afterSave = await read(doc.path);
-  assert.ok(afterSave.length > before.length, 'file on storage was replaced');
+  assert.notDeepEqual(afterSave, before, 'file on storage was replaced');
+  // Reopen the bytes on disk. A compressed rewrite may be smaller after adding a stamp.
+  const content = await page.evaluate(async path => {
+    const bytes = await window.qingyeMobile.backend.read(path);
+    const {data} = await window.qingyeMobile.runOffline({bytes, request:{action:'inspect',page:1}});
+    return data.blocks.map(block=>block.text).join('').replace(/\s/g, '');
+  }, doc.path);
+  assert.match(content, /已审核青页/);
   assert.equal(afterSave.subarray(0, 5).toString(), '%PDF-');
 });
 
@@ -115,7 +122,7 @@ test('new Markdown document is saved through the save dialog; recent list and re
   assert.ok(recent.some(r => r.name === 'guide.pdf')); assert.ok(recent.some(r => r.name === '草稿.md'));
 });
 
-test('every backend action of worker.py runs in the WebAssembly engine', async () => {
+test('every shared PDF backend action runs in the WebAssembly engine', async () => {
   const b64 = file => fs.readFileSync(path.join(mobileRoot, file)).toString('base64');
   const log = await page.evaluate(async ({ guide, scan, png }) => {
     const dec = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), G = dec(guide), S = dec(scan), P = dec(png), run = window.qingyeMobile.runOffline, log = {};

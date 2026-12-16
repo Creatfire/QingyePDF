@@ -33,13 +33,15 @@ export function pages(spec, count) {
   return list;
 }
 export function progress(done, total, label) {
+  if (globalThis.qyPdfProgress) return globalThis.qyPdfProgress({ done, total, label });
   console.error('QINGYE_PROGRESS ' + JSON.stringify({ done, total, label }));
 }
 export function open(file, password = '', action = 'inspect') {
   const doc = new mu.PDFDocument(fs.readFileSync(file));
   const encrypted = !doc.getTrailer().get('Encrypt').isNull();
+  const needsPassword = doc.needsPassword();
   const auth = encrypted ? doc.authenticatePassword(password || '') : 4;
-  check(!doc.needsPassword() || auth, 'PDF 密码错误或尚未输入密码。');
+  check(!needsPassword || auth, 'PDF 密码错误或尚未输入密码。');
   check(doc.countPages() > 0, 'PDF 没有页面');
   doc.encrypted = encrypted;
   doc.owner = !!(auth & 4);

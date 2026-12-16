@@ -43,7 +43,8 @@ function normalize(doc, a) {
   const style = a.getDefaultAppearance(),
     lines = a.getContents().split(/\r?\n/);
   const size = Math.min(style.size || 12, h / lines.length),
-    font = doc.addCJKFont(new mu.Font('zh-Hans'), 'zh-Hans');
+    face = new mu.Font('zh-Hans'),
+    font = doc.addFont(face);
   const ink = style.color.length === 3 ? style.color : [0, 0, 0];
   const body = lines
     .map(
@@ -55,10 +56,11 @@ function normalize(doc, a) {
         ' rg 1 0 0 1 0 ' +
         (h - (i + 1) * size).toFixed(3) +
         ' Tm <' +
-        Buffer.from(line, 'utf16le').swap16().toString('hex') +
+        Array.from(line, ch => face.encodeCharacter(ch.codePointAt(0)).toString(16).padStart(4, '0')).join('') +
         '> Tj ET',
     )
     .join('\n');
+  face.destroy();
   a.setAppearance('N', null, mu.Matrix.identity, [0, 0, w, h], { Font: { QY: font } }, body);
   return true;
 }

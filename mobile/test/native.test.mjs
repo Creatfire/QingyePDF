@@ -10,7 +10,14 @@ import { launch, mobileRoot } from './harness.mjs';
 
 const DOCS = '/storage/emulated/0/Documents';
 let app, page;
-const guide = fs.readFileSync(path.join(mobileRoot, '../ui/sample-guide.pdf')).toString('base64');
+// A compressible scan alone can fall below a single chunk on rewrite.
+import { randomBytes } from 'node:crypto';
+import { PDFDocument } from 'mupdf';
+const fixture = new PDFDocument(fs.readFileSync(path.join(mobileRoot, '../ui/sample-guide.pdf')));
+fixture.insertEmbeddedFile('payload.bin', fixture.addEmbeddedFile('payload.bin', 'application/octet-stream',
+  randomBytes(1800000), new Date(0), new Date(0)));
+const guide = Buffer.from(fixture.saveToBuffer().asUint8Array()).toString('base64');
+fixture.destroy();
 const fake = (fn, arg) => page.evaluate(fn, arg);
 const text = file => fake(file => { const b = window.fakeNative.get(file); return b ? new TextDecoder().decode(b) : null; }, file);
 

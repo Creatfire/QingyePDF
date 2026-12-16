@@ -1,3 +1,6 @@
 /target
 /web
 /gen
+
+/windows/bin
+/windows/obj

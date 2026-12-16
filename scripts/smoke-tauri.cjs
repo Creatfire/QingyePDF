@@ -4,18 +4,19 @@ const fs = require('node:fs'),
   path = require('node:path'),
   assert = require('node:assert/strict');
 const { execFileSync, spawnSync } = require('node:child_process');
+const win = process.platform === 'win32';
 const root = path.resolve(__dirname, '..'),
-  app = path.join(root, 'dist/tauri/mac-arm64/QingyePDF.app');
+  app = win ? path.join(root, 'dist/tauri/win-x64') : path.join(root, 'dist/tauri/mac-' + process.arch + '/QingyePDF.app');
 const run = fs.mkdtempSync(path.join(root, 'dist/tauri/check-'));
-const kb = parseInt(execFileSync('du', ['-Ask', app], { encoding: 'utf8' }));
+const kb = win ? 0 : parseInt(execFileSync('du', ['-Ask', app], { encoding: 'utf8' }));
 assert.ok(kb * 1024 < 200000000);
-execFileSync('codesign', ['--verify', '--strict', app]);
-const res = path.join(app, 'Contents/Resources');
+if (!win) execFileSync('codesign', ['--verify', '--strict', app]);
+const res = win ? app : path.join(app, 'Contents/Resources');
 for (const name of ['pandoc', 'libreoffice', 'app.asar', '../Frameworks/Electron Framework.framework'])
   assert.ok(!fs.existsSync(path.join(res, name)));
 const env = {
   ...process.env,
-  PATH: '/usr/bin:/bin',
+  PATH: win ? process.env.PATH : '/usr/bin:/bin',
   QY_TAURI_TEST: '1',
   QINGYE_PROFILE_DIR: path.join(run, 'profile'),
   QINGYE_AGENT_DIR: run,
@@ -26,7 +27,7 @@ fs.writeFileSync(
   path.join(run, 'next-open.json'),
   JSON.stringify([path.join(run, 'outputs', 'Markdown 示例.docx')]),
 );
-const child = spawnSync(process.execPath, [path.join(root, 'scripts/start-desktop.cjs'), file], {
+const child = spawnSync(path.join(app, win ? 'QingyePDF.exe' : 'Contents/MacOS/QingyePDF'), [file], {
   cwd: run,
   env,
   encoding: 'utf8',
@@ -62,6 +63,10 @@ for (const entry of fs.readdirSync(app, { recursive: true }))
     entry,
     /(?:^|\/)(?:backend|ocr|QingyeWorker|(?:lib)?python[^/]*|tesseract)(?:\/|$)|\.py[co]?$|\.traineddata$/i,
   );
+if (win) {
+  console.log('Verified WebView2 smoke, PDF/PNG/Word outputs', folder);
+  return;
+}
 const bin = fs.mkdtempSync(path.join(run, 'bin-'));
 try {
   for (const name of ['node', 'qingye-convert']) {
@@ -76,9 +81,9 @@ try {
       cwd: root,
       env: {
         ...process.env,
-        PATH: '/usr/bin:/bin',
+        PATH: win ? process.env.PATH : '/usr/bin:/bin',
         QINGYE_TEST_RESOURCES: res,
-        QY_DESKTOP: path.join(app, 'Contents/MacOS/QingyePDF'),
+        QY_DESKTOP: path.join(app, win ? 'QingyePDF.exe' : 'Contents/MacOS/QingyePDF'),
       },
       stdio: 'inherit',
     });

@@ -12,7 +12,8 @@ const out = process.stdout.write.bind(process.stdout);
 console.log = console.info = console.debug = console.error;
 process.resourcesPath = path.dirname(__dirname);
 process.env.PORTABLE_EXECUTABLE_FILE = process.env.QY_DESKTOP;
-const data = path.join(os.homedir(), 'Library', 'Application Support', 'QingyePDF-Tauri');
+const win = process.platform === 'win32';
+const data = win ? path.join(process.env.APPDATA, 'QingyePDF-Tauri') : path.join(os.homedir(), 'Library', 'Application Support', 'QingyePDF-Tauri');
 const paths = { userData: data, documents: path.join(os.homedir(), 'Documents') };
 const app = Object.assign(new EventEmitter(), {
   isPackaged: true,
@@ -71,7 +72,7 @@ const session = {
   },
 };
 const protocol = { registerSchemesAsPrivileged() {}, handle() {} };
-const helper = path.join(process.resourcesPath, 'native');
+const helper = path.join(process.resourcesPath, win ? 'native.exe' : 'native');
 async function native(op, options) {
   const proc = exec(helper, [op], { maxBuffer: 128 * 1024 * 1024 });
   proc.child.stdin.end(JSON.stringify(options));
@@ -86,13 +87,13 @@ const dialog = {
 const shell = {
   openExternal: async (url) => {
     if (!/^(https?:\/\/|mailto:)/i.test(url)) throw Error('未知链接');
-    await exec('/usr/bin/open', [url]);
+    if (win) await native('launch', { path: url }); else await exec('/usr/bin/open', [url]);
   },
   openPath: async (p) => {
-    await exec('/usr/bin/open', ['--', p]);
+    if (win) await native('launch', { path: p }); else await exec('/usr/bin/open', ['--', p]);
     return '';
   },
-  showItemInFolder: (p) => exec('/usr/bin/open', ['-R', p]),
+  showItemInFolder: (p) => win ? exec('explorer.exe', ['/select,', p]) : exec('/usr/bin/open', ['-R', p]),
   trashItem: (p) => native('trash', { path: p }),
 };
 class BrowserWindow extends EventEmitter {
@@ -208,7 +209,7 @@ const Menu = {
         return { ...entry, id };
       }),
     }));
-    send({ type: 'menu', menus });
+    if (items) send({ type: 'menu', menus });
   },
 };
 const safeStorage = {

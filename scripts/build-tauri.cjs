@@ -1,4 +1,4 @@
-// macOS arm64 standalone Tauri preview. No Electron installation or global Node needed at runtime.
+// macOS and Windows standalone Tauri preview. No Electron installation or global Node needed at runtime.
 'use strict';
 const fs = require('node:fs'),
   path = require('node:path'),
@@ -6,13 +6,19 @@ const fs = require('node:fs'),
 const { execFileSync: exec } = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 process.chdir(root);
-if (process.platform !== 'darwin' || process.arch !== 'arm64')
-  throw Error('当前 Tauri 构建仅支持 Apple Silicon');
+const win = process.platform === 'win32';
+const platform = (win ? 'win' : process.platform) + '-' + process.arch;
+const checksums = {
+  'darwin-arm64': 'f9ae3f7a1f6b2824904a30a5c9bb0b9cd9ef0d8fbc1f1c9545adaa5bc8f071b8',
+  'darwin-x64': '69056ebc84cffca68420333923a49f5add99040b42d3245d72d55f21b0f09322',
+  'win-x64': '4263b6f719b291ceec663d4416100e745429f3981e76eb97d362409e635e3366',
+};
+if (!checksums[platform]) throw Error('Unsupported Tauri target ' + platform);
 const pkg = require('../package.json'),
   target = 'src-tauri/target',
   web = 'src-tauri/web';
-const app = 'dist/tauri/mac-arm64/QingyePDF.app',
-  res = app + '/Contents/Resources',
+const app = win ? 'dist/tauri/win-x64' : 'dist/tauri/mac-' + process.arch + '/QingyePDF.app',
+  res = win ? app : app + '/Contents/Resources',
   svc = res + '/service';
 const copy = (src, dest, filter) => fs.cpSync(src, dest, { recursive: true, verbatimSymlinks: true, filter });
 const run = (exe, ...args) => exec(exe, args, { stdio: 'inherit' });
@@ -54,9 +60,10 @@ const installPdf = () => {
   );
 };
 
-const version = 'node-v22.24.0-darwin-arm64',
-  archive = target + '/node.tar.xz';
-const expected = 'f9ae3f7a1f6b2824904a30a5c9bb0b9cd9ef0d8fbc1f1c9545adaa5bc8f071b8';
+const version = 'node-v22.24.0-' + platform,
+  suffix = win ? '.zip' : '.tar.xz',
+  archive = target + '/node' + suffix;
+const expected = checksums[platform];
 fs.mkdirSync(target + '/runtime', { recursive: true });
 if (!fs.existsSync(archive) || hash(archive) !== expected)
   run(
@@ -64,16 +71,16 @@ if (!fs.existsSync(archive) || hash(archive) !== expected)
     '-fLsS',
     '--retry',
     '2',
-    'https://nodejs.org/dist/v22.24.0/' + version + '.tar.xz',
+    'https://nodejs.org/dist/v22.24.0/' + version + suffix,
     '-o',
     archive,
   );
 if (hash(archive) !== expected) throw Error('Node archive verification failed');
 run('cargo', 'build', '--release', '--locked', '--manifest-path', 'rust/qingye-convert/Cargo.toml');
-const engine = 'rust/qingye-convert/target/release/qingye-convert';
-run('tar', '-xf', archive, '--strip-components', '2', '-C', target + '/runtime', version + '/bin/node');
+const engine = 'rust/qingye-convert/target/release/qingye-convert' + (win ? '.exe' : '');
+run('tar', '-xf', archive, '--strip-components', win ? '1' : '2', '-C', target + '/runtime', version + (win ? '/node.exe' : '/bin/node'));
 const zlib = require('node:zlib');
-const packed = { node: target + '/runtime/node', 'qingye-convert': engine };
+const packed = { node: target + (win ? '/runtime/node.exe' : '/runtime/node'), 'qingye-convert': engine };
 for (const [name, file] of Object.entries(packed)) {
   const cache = target + '/' + name + '.zst',
     id = hash(file);
@@ -115,7 +122,7 @@ put(
 );
 put(
   web + '/ui/bridge.js',
-  read('src-tauri/bridge.js').replace(
+  read('src-tauri/bridge.js').replace("platform: 'darwin'", "platform: '" + process.platform + "'").replace(
     '/* PRELOAD */',
     () =>
       '(contextBridge,ipcRenderer,webUtils,process)=>{' +
@@ -126,7 +133,8 @@ put(
 run('cargo', 'build', '--release', '--locked', '--manifest-path', 'src-tauri/Cargo.toml');
 fs.rmSync(app, { recursive: true, force: true });
 fs.mkdirSync(svc, { recursive: true });
-copy(target + '/release/qingye-desktop', app + '/Contents/MacOS/QingyePDF');
+if (win) copy(target + '/release/qingye-desktop.exe', app + '/QingyePDF.exe');
+else copy(target + '/release/qingye-desktop', app + '/Contents/MacOS/QingyePDF');
 for (const name of Object.keys(packed)) copy(target + '/' + name + '.zst', res + '/' + name + '.zst');
 run('tar', '-xf', archive, '--strip-components', '1', '-C', res, version + '/LICENSE');
 installPdf();
@@ -145,12 +153,16 @@ put(svc + '/package.json', JSON.stringify({ version: pkg.version, qingyeRustOnly
 for (const f of [
   'ui/i18n',
   'ui/ai/tools.json',
-  'ui/sample-guide-mac.pdf',
+  win ? 'ui/sample-guide.pdf' : 'ui/sample-guide-mac.pdf',
   'ui/markdown/sample.md',
   'ui/markdown/zip.mjs',
   'vendor/markdown/katex',
 ])
   copy(f, svc + '/' + f);
+copy('LICENSE', res + '/LICENSE-QingyePDF');
+if (win) {
+  run('dotnet', 'build', 'src-tauri/windows/native.csproj', '-c', 'Release', '-o', path.resolve(res));
+} else {
 run('swiftc', '-O', 'src-tauri/native.swift', '-o', res + '/native');
 run('sips', '-s', 'format', 'icns', 'build/icons/icon-256.png', '--out', res + '/icon.icns');
 put(
@@ -169,6 +181,10 @@ put(
 </dict></plist>`,
 );
 run('codesign', '--force', '--sign', '-', app);
-const kb = parseInt(exec('du', ['-Ask', app], { encoding: 'utf8' }));
-console.log(app, ((kb * 1024) / 1e6).toFixed(1), 'MB');
-if (kb * 1024 >= 200000000) throw Error('Application exceeds 200 MB');
+}
+const bytes = fs.readdirSync(app, {recursive:true}).reduce((total, f) => {
+  const stat = fs.lstatSync(path.join(app, f));
+  return total + (stat.isFile() ? stat.size : 0);
+}, 0);
+console.log(app, (bytes / 1e6).toFixed(1), 'MB');
+if (bytes >= 100000000) throw Error('Application exceeds 100 MB');
