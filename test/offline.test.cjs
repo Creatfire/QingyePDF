@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const test=require('node:test');
 const fs=require('node:fs/promises');
 const path=require('node:path');
-const {runOffline,shutdownOffline}=require('../offline.cjs');
+const {runOffline,shutdownOffline}=require(process.env.QINGYE_TEST_RESOURCES ? path.join(process.env.QINGYE_TEST_RESOURCES,'service/offline.cjs') : '../offline.cjs');
 const {samplePdf}=require('../core.cjs');
 test('frozen offline engine exports, removes source text, encrypts and performs local OCR',async()=>{
   try {

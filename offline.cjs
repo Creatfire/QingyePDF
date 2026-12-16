@@ -21,25 +21,7 @@ function waitForAbort(promise, signal) {
   });
 }
 
-async function resolveProgram(packaged, resources) {
-  const engine = process.platform === 'win32' ? 'QingyeWorker.exe' : 'QingyeWorker';
-  const executable = packaged ? path.join(resources, 'backend', engine) : path.join(__dirname, 'backend', 'bin', 'QingyeWorker', engine);
-  try {
-    await fs.access(executable);
-    // In a source checkout a frozen worker older than backend/worker.py would hide new actions.
-    if (!packaged) {
-      const [exe, src] = await Promise.all([fs.stat(executable), fs.stat(path.join(__dirname, 'backend', 'worker.py'))]);
-      if (src.mtimeMs > exe.mtimeMs) throw new Error('stale frozen worker');
-    }
-    return { program: executable, baseArgs: [] };
-  } catch {
-    if (packaged) throw new Error('本地处理引擎缺失，请重新解压完整发布包。');
-    const python = process.platform === 'win32'
-      ? path.join(__dirname, '.backend-build', 'Scripts', 'python.exe')
-      : path.join(__dirname, '.backend-build', 'bin', 'python');
-    return { program: python, baseArgs: [path.join(__dirname, 'backend', 'worker.py')] };
-  }
-}
+const {resolveProgram} = require('./offline-program.cjs');
 
 function setIdleHandles(worker, idle) {
   const fn = idle ? 'unref' : 'ref';
@@ -173,16 +155,16 @@ async function runOffline({ bytes, request, packaged = false, resources = '', as
     if (assets.length) { safe.asset = path.join(job, 'asset' + path.extname(assets[0].name)); await fs.writeFile(safe.asset, assets[0].bytes); }
     safe.inputs = [];
     for (let i = 0; i < inputs.length; i++) { const file = path.join(job, `merge-${i}.pdf`); await fs.writeFile(file, pdfBytes(inputs[i])); safe.inputs.push(file); }
-    safe.tessdata = packaged ? path.join(resources, 'ocr') : path.join(__dirname, 'vendor', 'ocr');
+    const { program, baseArgs } = await resolveProgram(packaged, resources);
+    if (program !== process.execPath) safe.tessdata = packaged ? path.join(resources, 'ocr') : path.join(__dirname, 'vendor', 'ocr');
     const output = path.join(job, 'output');
     const config = path.join(job, 'job.json');
     await fs.writeFile(config, JSON.stringify({ request: safe, input, output }));
-    const { program, baseArgs } = await resolveProgram(packaged, resources);
     const worker = await acquireWorker(program, baseArgs);
     let terminated = false;
     const result = await new Promise((resolve, reject) => {
       const id = nextRequestId++;
-      let done = false;
+      let done = false, timer;
       const cleanup = () => { clearTimeout(timer); signal?.removeEventListener('abort', onAbort); };
       const killAndReject = message => {
         if (done) return;
@@ -196,7 +178,7 @@ async function runOffline({ bytes, request, packaged = false, resources = '', as
       const onAbort = () => killAndReject('任务已取消。');
       signal?.addEventListener('abort', onAbort, { once: true });
       if (signal?.aborted) { onAbort(); return; }
-      const timer = setTimeout(() => killAndReject('本地处理超过 15 分钟，已终止。'), 15 * 60 * 1000);
+      timer = setTimeout(() => killAndReject('本地处理超过 15 分钟，已终止。'), 15 * 60 * 1000);
       worker.current = {
         id,
         onProgress,
