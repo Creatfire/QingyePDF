@@ -11,6 +11,11 @@ export async function buildHtml(text, { name = '', theme = 'qingye', plain = fal
   if (plain) {
     return `<!doctype html>\n<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title></head>\n<body>\n${body}\n</body></html>\n`;
   }
-  const css = exportCss(theme, { custom, font, size, width });
+  // WebKit PDFs can map PingFang glyphs to radicals when text is copied.
+  // Restrict the fallback to the built-in print stylesheet on macOS.
+  const webkitPrint = forPrint && globalThis.desktop?.platform === 'darwin' && globalThis.desktop?.printMarkdown;
+  const printFont = webkitPrint && !font && ['qingye', 'github', 'night', 'whitey'].includes(theme)
+    ? '"Helvetica Neue","STHeiti","Hiragino Sans GB","PingFang SC",sans-serif' : font;
+  const css = exportCss(theme, { custom, font: printFont, size, width });
   return `<!doctype html>\n<html lang="zh-CN" data-mdtheme="${esc(theme)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="generator" content="Qingye PDF"><title>${esc(title)}</title>\n<style>\n${css}\n</style>${hasMath && katexCss ? `\n<style>\n${katexCss}\n</style>` : ''}\n</head>\n<body${forPrint ? ' class="mdPrint"' : ''}>\n<article class="mdExport">\n${body}\n</article>\n</body></html>\n`;
 }

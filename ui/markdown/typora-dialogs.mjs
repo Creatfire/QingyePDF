@@ -190,10 +190,10 @@ const FIELDS = {
   export: [
     ['h', 'PDF'], ['select', 'pdfPageSize', '纸张', [['A4', 'A4'], ['A3', 'A3'], ['A5', 'A5'], ['Letter', 'Letter'], ['Legal', 'Legal']]], ['select', 'pdfMargin', '页边距', [['normal', '标准（20 mm）'], ['narrow', '窄（10 mm）'], ['wide', '宽（30 mm）'], ['none', '无']]],
     ['check', 'pdfLandscape', '横向'], ['check', 'pdfHeaderFooter', '页脚显示页码'], ['check', 'pdfBackground', '打印背景色'],
-    ['h', '文档转换引擎（内置 Pandoc）'], ['text', 'pandocPath', '自定义 Pandoc 路径（留空使用内置引擎）'], ['pandocProbe'],
+    ['h', '文档转换引擎'], ['text', 'pandocPath', '自定义 Pandoc 路径（留空使用内置引擎）'], ['pandocProbe'],
     ['h', '参考文献'], ['text', 'cslPath', '引用样式 .csl 文件（留空使用 Chicago 作者-年份；GB/T 7714 等样式可从 Zotero 样式库下载）'],
     ['note', '笔记里的 [@key] 会在导出 Word、ePub 等格式时按青页文献库（PDF 的“引用信息”）自动生成参考文献；文档 YAML 里写了 bibliography 时改用该文件。'],
-    ['select', 'docxEngine', 'Word 与 ePub 的生成方式', [['pandoc', 'Pandoc（原生公式、真正的脚注、按主题生成样式）'], ['builtin', '青页内置生成器']]],
+    ['select', 'docxEngine', 'Word 与 ePub 的生成方式', [['rust', '青页 Rust（实验）'], ['pandoc', 'Pandoc（原生公式、真正的脚注、按主题生成样式）'], ['builtin', '青页内置生成器']]],
     ['note', 'Pandoc 不可用时自动改用内置生成器。LaTeX、RTF、HTML、PDF、图片、纯文本始终由青页自己生成。'],
   ],
 };
@@ -235,6 +235,8 @@ export function openPrefs({ prefs, reg, tab = 'general', pandocInfo, customTheme
     const f = el('div', 'mdForm');
     for (const fd of fields) {
       const [type, key, label, a, b, step] = fd;
+      const nativeOnly = globalThis.desktop?.rustOnly;
+      if (nativeOnly && (key === 'pandocPath' || (type==='note' && key.startsWith('Pandoc')))) continue;
       if (type === 'h') { f.append(el('h5', '', key)); continue; }
       if (type === 'note') { const p = el('p', 'mdPopHint', key); p.style.gridColumn = '1 / -1'; f.append(p); continue; }
       if (type === 'theme') {
@@ -246,12 +248,12 @@ export function openPrefs({ prefs, reg, tab = 'general', pandocInfo, customTheme
         f.append(el('label', '', '主题'), sel); continue;
       }
       if (type === 'pandocProbe') {
-        const b2 = el('button', '', '检测 Pandoc'), out = el('span', 'mdPopHint'); b2.onclick = async () => { out.textContent = '检测中…'; const info = await pandocInfo(); out.textContent = info.found ? `已找到：${info.version}（${info.path}）` : '未找到 Pandoc。'; };
+        const b2 = el('button', '', '检测转换引擎'), out = el('span', 'mdPopHint'); b2.onclick = async () => { out.textContent = '检测中…'; const info = await pandocInfo(); out.textContent = info.found ? `已找到：${info.version}（${info.path}）` : '未找到 Pandoc。'; };
         const row = el('div'); row.style.cssText = 'grid-column:1/-1;display:flex;gap:10px;align-items:center'; row.append(b2, out); f.append(row); continue;
       }
       if (type === 'check') { const row = el('label', 'mdCheckRow'); const i = el('input'); i.type = 'checkbox'; i.checked = !!prefs.get(key); i.onchange = () => prefs.set(key, i.checked); row.append(i, document.createTextNode(label)); f.append(row); continue; }
       const l = el('label', '', label); let input;
-      if (type === 'select') { input = el('select'); for (const [v, t] of a) input.append(new Option(t, v)); input.value = prefs.get(key); input.onchange = () => prefs.set(key, input.value); }
+      if (type === 'select') { input = el('select'); for (const [v, t] of a) if (!(nativeOnly && key==='docxEngine' && v==='pandoc')) input.append(new Option(t, v)); input.value = nativeOnly && key==='docxEngine' && prefs.get(key)==='pandoc' ? 'rust' : prefs.get(key); input.onchange = () => prefs.set(key, input.value); }
       else if (type === 'number') { input = el('input'); input.type = 'number'; input.min = a; input.max = b; if (step) input.step = step; input.value = prefs.get(key); input.onchange = () => { const v = Math.max(a, Math.min(b, Number(input.value) || a)); input.value = v; prefs.set(key, v); }; }
       else { input = el('input'); input.type = 'text'; input.value = prefs.get(key) || ''; input.onchange = () => prefs.set(key, input.value.trim()); }
       input.setAttribute('aria-label', label); f.append(l, input);

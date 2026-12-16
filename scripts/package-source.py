@@ -20,7 +20,7 @@ for record in records:
     source = sources / name
     if not source.is_file() or hashlib.sha256(source.read_bytes()).hexdigest() != record.get('sha256'):
         raise SystemExit(f'Missing or corrupt dependency source: {name}')
-items = [p.name for p in root.glob('*.cjs')] + ['package.json', 'package-lock.json', 'README.md', '.gitignore', '.gitattributes', '.editorconfig', '.nvmrc', '.npmrc', '.oxlintrc.json', 'ui', 'vendor', 'scripts', 'build', 'test', 'backend', 'docs', '.github', 'mobile']
+items = [p.name for p in root.glob('*.cjs')] + ['package.json', 'package-lock.json', 'README.md', '.gitignore', '.gitattributes', '.editorconfig', '.nvmrc', '.npmrc', '.oxlintrc.json', 'ui', 'vendor', 'scripts', 'build', 'test', 'backend', 'docs', '.github', 'mobile', 'rust/qingye-convert', 'src-tauri']
 out = root / 'dist'
 out.mkdir(parents=True, exist_ok=True)
 with zipfile.ZipFile(out / f'QingyePDF-{version}-source.zip', 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
@@ -29,7 +29,7 @@ with zipfile.ZipFile(out / f'QingyePDF-{version}-source.zip', 'w', zipfile.ZIP_D
         files = path.rglob('*') if path.is_dir() else [path]
         for file in files:
             rel = file.relative_to(root)
-            if not file.is_file() or set(rel.parts) & {'__pycache__', 'node_modules', 'www', '.gradle'} or rel.parts[:2] in [('backend', 'bin'), ('vendor', 'libreoffice')] or rel.parts[:3] == ('mobile', 'android', 'build') or rel.parts[:4] == ('mobile', 'android', 'app', 'build'):
+            if rel.parts[:2] in [('src-tauri', 'target'), ('src-tauri','web'), ('src-tauri','gen')] or rel.parts[:3] == ('rust', 'qingye-convert', 'target') or not file.is_file() or set(rel.parts) & {'__pycache__', 'node_modules', 'www', '.gradle'} or rel.parts[:2] in [('backend', 'bin'), ('vendor', 'libreoffice')] or rel.parts[:3] == ('mobile', 'android', 'build') or rel.parts[:4] == ('mobile', 'android', 'app', 'build'):
                 continue
             if rel.as_posix() in {'vendor/pandoc/pandoc.exe', 'vendor/pandoc/pandoc', 'vendor/pandoc/.macos-asset'}:
                 continue

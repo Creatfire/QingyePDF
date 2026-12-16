@@ -78,6 +78,7 @@ async function readVersion(base, file, name) {
 // ——— Pandoc ———
 const run = (cmd, args, options = {}) => pandocEngine.run(cmd, args, { timeout: 120000, ...options });
 async function findPandoc(custom = '') {
+  if (require('./rust-engine.cjs').only) return {found:false, path:'', version:''};
   const candidates = [];
   if (custom) candidates.push(custom);
   candidates.push(pandocEngine.bundledPath());

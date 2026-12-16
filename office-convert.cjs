@@ -2,6 +2,7 @@
 // the first conversion downloads (office-engine.cjs; vendor/libreoffice in a source checkout). The source file is copied into a private
 // staging folder and converted headless with an isolated, macro-locked user profile; the original is
 // never touched. Results are cached by content digest so reopening an unchanged file is instant.
+const native = require('./rust-engine.cjs');
 const fs = require('node:fs/promises');
 const fsSync = require('node:fs');
 const path = require('node:path');
@@ -27,7 +28,7 @@ const isOffice = file => typeof file === 'string' && OFFICE_EXTENSIONS.has(path.
 function engineRoots({ packaged, resources, engineDir } = {}) {
   return [process.env.QINGYE_LIBREOFFICE_DIR, packaged ? path.join(resources, 'libreoffice') : path.join(__dirname, 'vendor', 'libreoffice'), engineDir && installDir(engineDir)].filter(Boolean);
 }
-const engineRoot = options => engineRoots(options).find(root => fsSync.existsSync(executableIn(root)));
+const engineRoot = options => !native.only && engineRoots(options).find(root => fsSync.existsSync(executableIn(root)));
 function sofficePath(options) { const root = engineRoot(options); return root ? executableIn(root) : null; }
 function engineInfo(options) {
   try { const m = JSON.parse(fsSync.readFileSync(path.join(engineRoot(options), 'manifest.json'), 'utf8').replace(/^\uFEFF/, '')); return { name: m.name, version: m.version }; } catch { return null; }
@@ -93,7 +94,7 @@ const convertArgs = (profileDir, stage, input) => ['--headless', '--invisible', 
  * conversion of the session) | converting. ensureEngine({ signal, onProgress }) installs a missing
  * engine. Throws a readable error if there is no engine or the file cannot be read.
  */
-async function toPdf(file, { packaged = false, resources = '', engineDir, ensureEngine, profileDir, cacheDir, signal, timeout = 180000, onProgress = () => {} } = {}) {
+async function toPdf(file, { preferRust = false, packaged = false, resources = '', engineDir, ensureEngine, profileDir, cacheDir, signal, timeout = 180000, onProgress = () => {} } = {}) {
   const name = path.basename(file);
   // Canceling means the same on every path: before reading, after reading and on a cache hit.
   const stopIfCanceled = () => { if (signal?.aborted) throw abortError(); };
@@ -104,8 +105,31 @@ async function toPdf(file, { packaged = false, resources = '', engineDir, ensure
   if (source.length > 512 * 1024 * 1024) throw new Error('文件超过 512 MB，无法转换。');
   checkPackage(file, source);
   const digest = crypto.createHash('sha256').update(source).digest('hex');
-  const cached = cacheDir && path.join(cacheDir, digest + '.pdf');
-  if (cached) { const hit = await fs.readFile(cached).catch(() => null); if (hit?.length) { stopIfCanceled(); onProgress({ stage: 'cached', text: `${name} 未改动，使用上次的转换结果` }); return { bytes: hit, cached: true, digest }; } }
+  const caps = (native.only || preferRust) ? await native.capabilities() : null;
+  const ext = native.format(file);
+  const rust = caps?.inputs.includes(ext);
+  if (native.only && !rust) throw new Error('青页 Rust 暂不支持此 Office 格式。请用兼容版打开。');
+  const layout = rust && caps.layout.includes(ext);
+  const engine = rust ? { name:'Qingye Rust', version:caps.version, layout } : null;
+  const cacheKey = rust ? 'rust-' + crypto.createHash('sha256').update(caps.version + ':' + ext + ':' + digest).digest('hex') : digest;
+  const cached = cacheDir && path.join(cacheDir, cacheKey + '.pdf');
+  if (cached) { const hit = await fs.readFile(cached).catch(() => null); if (hit?.length) { stopIfCanceled(); onProgress({ stage: 'cached', text: `${name} 未改动，使用上次的转换结果` }); return { bytes: hit, cached: true, digest, engine }; } }
+  if (rust) {
+    return queued(async () => {
+      stopIfCanceled();
+      onProgress({ stage:'converting', text: layout ? '青页 Rust 正在排版 Office 文档…' : '青页 Rust 正在重排内容，原版式可能变化…' });
+      try {
+        const {bytes, warnings} = await native.convert({ source, from:ext, to:'pdf', flags:layout ? ['--layout'] : [], signal, timeout });
+        stopIfCanceled();
+        if (cached) {
+          await fs.mkdir(cacheDir,{ recursive:true });
+          await fs.writeFile(cached, bytes).catch(() => {});
+          await trimCache(cacheDir);
+        }
+        return {bytes, digest, cached:false, engine, warnings};
+      } catch (error) { stopIfCanceled(); throw error; }
+    }, signal);
+  }
   // After the cache: a file converted earlier opens without the engine, and a damaged one is refused
   // before anything is downloaded for it.
   if (!sofficePath({ packaged, resources, engineDir }) && ensureEngine) await ensureEngine({ signal, onProgress });
@@ -158,7 +182,7 @@ const isWarm = () => warmed;
 
 // Keeps the conversion cache under ~1 GB, oldest first.
 async function trimCache(dir, limit = 1024 * 1024 * 1024) {
-  const files = await Promise.all((await fs.readdir(dir).catch(() => [])).filter(n => /^[\da-f]{64}\.pdf$/.test(n)).map(async name => ({ name, stat: await fs.stat(path.join(dir, name)) })));
+  const files = await Promise.all((await fs.readdir(dir).catch(() => [])).filter(n => /^(?:rust-)?[\da-f]{64}\.pdf$/.test(n)).map(async name => ({ name, stat: await fs.stat(path.join(dir, name)) })));
   let total = files.reduce((n, f) => n + f.stat.size, 0);
   for (const f of files.sort((a, b) => a.stat.mtimeMs - b.stat.mtimeMs)) { if (total <= limit) break; await fs.rm(path.join(dir, f.name), { force: true }); total -= f.stat.size; }
 }

@@ -1,6 +1,12 @@
 # 文档转换
 
-0.21.0 使用随包官方 Pandoc 3.12。Office 文件转 PDF 默认使用 LibreOffice 保留版式，引擎在第一次转换时询问并下载（官方安装包，校验 SHA-256）；不下载时可选择内容重排。不同文档格式与字体可能影响结果。
+## Rust 独立预览
+
+运行 `npm run preview:rust` 生成独立预览包。该包只使用 Rust 完成文档转换，支持 Office 打开、批量转换、合并、Markdown 导入导出和 Word 剪贴板。转换中心按扩展名自动识别输入。学术 Word 选项可用于公式、脚注、目录和参考模板。版式 PDF 适用于 DOCX、XLSX、PPTX 和部分 Visio 文件。复杂排版和部分格式仍有差异，详见[引擎说明](../../rust/qingye-convert/README.md)。
+
+## 兼容模式
+
+下文说明常规版的 Pandoc 和 LibreOffice 功能。常规版保留随包官方 Pandoc 3.12。Office 打开时优先尝试可用的 Rust 引擎。使用 LibreOffice 保留版式时，引擎在第一次转换时询问并下载（官方安装包，校验 SHA-256）；不下载时可选择内容重排。不同文档格式与字体可能影响结果。
 
 ## 使用
 

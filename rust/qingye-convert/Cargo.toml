@@ -1,0 +1,35 @@
+[package]
+name = "qingye-convert"
+version = "0.7.0"
+edition = "2024"
+license = "AGPL-3.0-only"
+
+[dependencies]
+ferrodoc = { version = "1.0.1", default-features = false, features = ["markdown","html","text","docx","odt","epub","ipynb","latex","rst","asciidoc"] }
+md2star-rs = { version = "0.5.0", default-features = false }
+office2pdf = { version = "0.12.0", default-features = false }
+office_oxide = "0.1.17"
+libvisio-rs = "0.2.1"
+krilla-svg = "0.8.1"
+usvg = "0.47"
+unfair-codec-pub = "0.1.1"
+unfair-core = "0.1.1"
+csv = "1.4"
+rtf-parser-tt = "0.5.1"
+serde_json = "1"
+hayagriva = "0.10.1"
+regex = "1"
+jotdown = "0.10.0"
+pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
+zip = { version = "4", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+roxmltree = "0.21"
+calamine = "0.31"
+base64 = "0.22"
+imagesize = "0.14"
+ttf-parser = "0.25"
+krilla = { version = "0.8", default-features = false, features = ["raster-images","simple-text"] }
+
+[profile.release]
+strip = true
+lto = false
+opt-level = "s"

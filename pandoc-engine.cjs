@@ -33,16 +33,31 @@ function run(executable, args, { cwd, input, signal, timeout = 300000, maxBytes 
     child.stdin.on('error', error => { if (error.code !== 'EPIPE') stop(error); }); child.stdin.end(input ?? undefined);
   });
 }
+const native = require('./rust-engine.cjs');
 const infoCache = new Map();
 async function describe(executable = bundledPath()) {
+  if (native.only) throw new Error('独立模式未启用 Pandoc。');
   if (!infoCache.has(executable)) infoCache.set(executable, (async () => {
     const queries = await Promise.all(['--version', '--list-input-formats', '--list-output-formats', '--help'].map(flag => run(executable, [flag], { timeout: 15000 })));
     return { found: true, path: executable, bundled: path.resolve(executable) === path.resolve(bundledPath()), version: queries[0].stdout.toString().split(/\r?\n/)[0], readers: queries[1].stdout.toString().trim().split(/\r?\n/), writers: queries[2].stdout.toString().trim().split(/\r?\n/), help: queries[3].stdout.toString() };
   })().catch(error => { infoCache.delete(executable); throw error; }));
   return infoCache.get(executable);
 }
-const FORMAT_EXTENSIONS = { markdown: 'md', commonmark: 'md', commonmark_x: 'md', gfm: 'md', markdown_strict: 'md', markdown_phpextra: 'md', markdown_github: 'md', markdown_mmd: 'md', html: 'html', html4: 'html', html5: 'html', chunkedhtml: 'zip', latex: 'tex', beamer: 'tex', context: 'tex', plain: 'txt', native: 'txt', ansi: 'txt', epub: 'epub', epub2: 'epub', epub3: 'epub', opendocument: 'xml', openxml: 'xml', csljson: 'json', bibtex: 'bib', biblatex: 'bib', asciidoc: 'adoc', asciidoc_legacy: 'adoc', mediawiki: 'wiki', ms: 'ms', man: 'man', pdf: 'pdf', 'pdf-chromium': 'pdf', custom: 'txt', typst: 'typ', haddock: 'txt', texinfo: 'texi' };
-function extension(format) { return FORMAT_EXTENSIONS[format] || (/^(docbook|jats|tei)/.test(format) ? 'xml' : ['revealjs', 'slidy', 's5', 'slideous', 'dzslides'].includes(format) ? 'html' : format.replace(/[^a-z\d]/g, '') || 'txt'); }
+const isNative = to => typeof to === 'string' && /^rust-[a-z0-9]+$/.test(to);
+async function centerInfo() {
+  const caps = await native.capabilities();
+  const rust = caps?.version;
+  const info = await describe().catch(error => {
+    if (!rust) throw error;
+    return { found: true, readers: [], writers: [], version: rust, help: '按文件扩展名识别。', rustOnly: true };
+  });
+  const writers = caps ? [...caps.outputs.map(ext => 'rust-' + ext), 'rust-layout', 'rust-academic'] : [];
+  return { ...info, rust, nativeInputs: caps?.inputs, writers: [...info.writers, ...writers] };
+}
+const FORMAT_EXTENSIONS = { 'rust-pdf':'pdf', 'rust-html':'html', 'rust-md':'md', 'rust-docx':'docx', markdown: 'md', commonmark: 'md', commonmark_x: 'md', gfm: 'md', markdown_strict: 'md', markdown_phpextra: 'md', markdown_github: 'md', markdown_mmd: 'md', html: 'html', html4: 'html', html5: 'html', chunkedhtml: 'zip', latex: 'tex', beamer: 'tex', context: 'tex', plain: 'txt', native: 'txt', ansi: 'txt', epub: 'epub', epub2: 'epub', epub3: 'epub', opendocument: 'xml', openxml: 'xml', csljson: 'json', bibtex: 'bib', biblatex: 'bib', asciidoc: 'adoc', asciidoc_legacy: 'adoc', mediawiki: 'wiki', ms: 'ms', man: 'man', pdf: 'pdf', 'pdf-chromium': 'pdf', custom: 'txt', typst: 'typ', haddock: 'txt', texinfo: 'texi' };
+function extension(format) {
+  if (isNative(format)) return format === 'rust-layout' ? 'pdf' : format === 'rust-academic' ? 'docx' : format.slice(5);
+  return FORMAT_EXTENSIONS[format] || (/^(docbook|jats|tei)/.test(format) ? 'xml' : ['revealjs', 'slidy', 's5', 'slideous', 'dzslides'].includes(format) ? 'html' : format.replace(/[^a-z\d]/g, '') || 'txt'); }
 function validateExtra(value) {
   if (!Array.isArray(value) || value.length > 400 || value.some(s => typeof s !== 'string' || s.length > 32768 || s.includes('\0'))) throw new Error('高级参数必须是字符串组成的 JSON 数组。');
   // The center owns the output transaction. Query/server modes are separate from conversion.
@@ -57,10 +72,13 @@ async function zipDirectory(dir) {
 async function convertFile({ executable = bundledPath(), inputs, target, from = 'auto', to, standalone = true, toc = false, numberSections = false, citeproc = false, extraArgs = [], signal, renderPdf, layoutPdf, exclusive = false, validateTarget = async () => {}, onProgress = () => {} }) {
   if (!Array.isArray(inputs) || inputs.length < 1 || inputs.length > 100 || inputs.some(file => typeof file !== 'string' || !path.isAbsolute(file))) throw new Error('请选择 1–100 个本地输入文件。');
   if (typeof target !== 'string' || !path.isAbsolute(target)) throw new Error('请选择输出文件。');
-  const info = await describe(executable), extra = validateExtra(extraArgs), base = value => value.split(/[+-]/)[0];
+  const rust = isNative(to);
+  const info = rust ? { readers: [] } : await describe(executable), extra = validateExtra(extraArgs), base = value => value.split(/[+-]/)[0];
+  if (rust && (from !== 'auto' || (toc && to !== 'rust-academic') || (numberSections && !['rust-tex','rust-rst','rust-adoc','rust-odt','rust-epub','rust-txt','rust-json','rust-ipynb','rust-gfm','rust-commonmark'].includes(to)) || citeproc || !standalone))
+    throw new Error('Rust 模式只支持自动识别、完整文档和受支持的参数。');
   if (to === 'custom' && !extra.some(arg => /^(?:--(?:to|write|defaults)(?:=|$)|-[td])/.test(arg))) throw new Error('请在高级参数指定写出器或 Defaults 配置。');
   if (from !== 'auto' && !info.readers.includes(base(from))) throw new Error('输入格式无效。');
-  if (!info.writers.includes(base(to)) && !['pdf-chromium', 'pdf', 'custom'].includes(to)) throw new Error('输出格式无效。');
+  if (!rust && !info.writers.includes(base(to)) && !['pdf-chromium', 'pdf', 'custom'].includes(to)) throw new Error('输出格式无效。');
   const originals = await Promise.all(inputs.map(async file => { const real = await fs.realpath(file), stat = await fs.stat(real); if (!stat.isFile() || stat.size > 1024e6) throw new Error('输入不是普通文件或超过 1 GB。'); return real; }));
   const normalized = file => path.resolve(file).toLowerCase();
   const targetReal = await fs.realpath(target).catch(error => { if (error.code !== 'ENOENT') throw error; return target; });
@@ -84,6 +102,28 @@ async function convertFile({ executable = bundledPath(), inputs, target, from = 
   const out = path.join(stage, 'result.' + (to === 'pdf-chromium' ? 'html' : to === 'chunkedhtml' ? 'html' : extension(to)));
   try {
     if (signal?.aborted) throw abortError(); onProgress('正在转换文档…');
+    if (rust) {
+      const flags = to === 'rust-layout' ? ['--layout'] : to === 'rust-academic' ? ['--academic'] : [];
+      for (let i=0;i<extra.length;i+=2) {
+        const flag=extra[i], value=extra[i+1];
+        const allowed = {'--bibliography':['.bib'],'--csl':['.csl'],'--reference-doc':to==='rust-academic'?['.docx']:to==='rust-pptx'?['.pptx']:[]};
+        if (to==='rust-layout' || !value || !path.isAbsolute(value) || !Object.hasOwn(allowed,flag) || !allowed[flag].includes(path.extname(value).toLowerCase()))
+          throw new Error('请使用 .bib 参考文献、.csl 样式或匹配的 Word / PPTX 模板。');
+        if (normalized(await fs.realpath(value))===normalized(targetReal)) throw new Error('输出不能覆盖模板或参考文件。');
+        flags.push(flag==='--bibliography'?'--bib-file':flag,value);
+      }
+      if (flags.includes('--csl') && !flags.includes('--bib-file') && !(originals.length === 1 && /\.bib(?:tex|latex)?$/i.test(originals[0]))) throw new Error('指定 CSL 时请同时选择 .bib 文献库。');
+      if (toc) flags.push('--toc');
+      if (numberSections) flags.push('--number-sections');
+      const result = originals.length > 1
+        ? await native.combine(originals, extension(to), flags, signal, onProgress)
+        : await native.convert({ file:originals[0], to:extension(to), flags, signal });
+      const {bytes} = result;
+      await validateTarget(target);
+      if (signal?.aborted) throw abortError();
+      await atomicWrite(target, bytes, exclusive ? null : expected, { exclusive });
+      return { path: target, bytes: bytes.length, warnings: result.warnings, version: result.version, engine: 'rust' };
+    }
     const inputDirectory = path.dirname(originals[0]);
     const longCwd = process.platform === 'win32' && inputDirectory.length > 240;
     const args = longCwd ? await absoluteFileArgs(extra, inputDirectory) : [...extra];
@@ -128,7 +168,8 @@ async function absoluteFileArgs(values, base) {
 async function convertBatch({ inputs, directory, onItem = () => {}, ...options }) {
   if (!Array.isArray(inputs) || inputs.length < 1 || inputs.length > 100 || inputs.some(p => typeof p !== 'string' || !path.isAbsolute(p))) throw new Error('请选择 1–100 个本地输入文件。');
   if (typeof directory !== 'string' || !path.isAbsolute(directory) || !(await fs.stat(directory)).isDirectory()) throw new Error('请选择输出文件夹。');
-  await describe(options.executable); validateExtra(options.extraArgs || []);
+  if (!isNative(options.to)) await describe(options.executable);
+  validateExtra(options.extraArgs || []);
   const blocked = new Set(inputs.map(p => path.resolve(p).toLowerCase())), items = [];
   for (let index = 0; index < inputs.length; index++) {
     const input = inputs[index], item = { input, index, status: 'pending' }; items.push(item);
@@ -148,4 +189,4 @@ async function convertBatch({ inputs, directory, onItem = () => {}, ...options }
   }
   return { items, succeeded: items.filter(i => i.status === 'success').length, failed: items.filter(i => i.status === 'failed').length, canceled: items.filter(i => i.status === 'canceled').length };
 }
-module.exports = { bundledPath, run, describe, extension, validateExtra, convertFile, convertBatch };
+module.exports = { centerInfo, bundledPath, run, describe, extension, validateExtra, convertFile, convertBatch };

@@ -4,6 +4,7 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const markdownFiles = require('./markdown-files.cjs');
+const native = require('./rust-engine.cjs');
 const tools = require('./markdown-tools.cjs');
 const pandocMarkdown = require('./pandoc-markdown.cjs');
 const { T } = require('./i18n-main.cjs');
@@ -104,7 +105,7 @@ function register(ctx) {
     view.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     const cancel = () => { if (!view.isDestroyed()) view.destroy(); };
     signal?.addEventListener('abort', cancel, { once: true });
-    try { if (signal?.aborted) { cancel(); throw new Error('已取消文档转换。'); } await view.loadFile(file); await new Promise(r => setTimeout(r, 400)); return await use(view); }
+    try { if (signal?.aborted) { cancel(); throw new Error('已取消文档转换。'); } await view.loadFile(file); if (!view.webContents.captureDocument) await new Promise(r => setTimeout(r, 400)); return await use(view); }
     finally { signal?.removeEventListener('abort', cancel); if (!view.isDestroyed()) view.destroy(); await fs.rm(file, { force: true }); }
   };
   ctx.renderHtml = render;
@@ -121,6 +122,7 @@ function register(ctx) {
     const target = await saveDialog(record, 'png', '导出图片', [{ name: T('PNG 图片'), extensions: ['png'] }]); if (!target) return null;
     const width = Math.max(320, Math.min(2400, Number(options.width) || 900));
     const png = await render(html, { width, scripts: true }, async view => {
+      if (view.webContents.captureDocument) return view.webContents.captureDocument();
       const height = await view.webContents.executeJavaScript('Math.ceil(document.documentElement.scrollHeight)');
       view.setContentSize(width, Math.min(30000, Math.max(200, height)));
       await new Promise(r => setTimeout(r, 250));
@@ -130,16 +132,66 @@ function register(ctx) {
   });
 
   // ——— Pandoc ———
-  handle('markdown-pandoc-info', custom => tools.findPandoc(typeof custom === 'string' ? custom : ''));
+  handle('markdown-pandoc-info', async custom => {
+    if (!native.only) {
+      const info = await tools.findPandoc(typeof custom === 'string' ? custom : '');
+      if (info.found) return info;
+    }
+    const caps = await native.capabilities();
+    return caps ? {found:true,bundled:true,native:true,version:caps.version,path:native.executable} : {found:false};
+  });
   // options: { files: [{ name, data }], toc, smart, docxStyle, css } — prepared by the editor
   // (pandoc-prep.mjs): rendered diagrams, the [toc] decision and the current theme's styles.
   handle('markdown-pandoc-export', async (id, format, text, custom, options = {}) => {
     const record = mdRecord(id); if (typeof text !== 'string') throw new Error('无效的内容。');
     if (!pandocMarkdown.TARGETS[format]) throw new Error('不支持的 Pandoc 格式：' + format);
-    const pandoc = await pandocPath(custom);
     const ext = { latex: 'tex', markdown: 'md', mediawiki: 'wiki', asciidoc: 'adoc', epub: 'epub' }[format] || format;
     const files = Array.isArray(options?.files) ? options.files.slice(0, 200) : [];
     if (files.some(file => !file || typeof file.name !== 'string' || !(file.data instanceof Uint8Array || ArrayBuffer.isView(file.data) || file.data instanceof ArrayBuffer))) throw new Error('无效的附加资源。');
+    const caps = await native.capabilities();
+    const useNative = native.only || options.rust || (caps && !(await tools.findPandoc(custom)).found);
+    if (useNative) {
+      if (!caps?.outputs.includes(ext)) throw new Error('该格式尚未接入青页 Rust。');
+
+      const target = await saveDialog(record, ext, '导出为 ' + ext.toUpperCase());
+      if (!target) return null;
+      const expected = await fingerprint(target);
+      const flags = format === 'docx' ? ['--academic'] : [];
+      if (format === 'docx' && (options.toc || text.includes('TOC \\o'))) flags.push('--toc');
+      text = text.replace(/`{3}\{=openxml\}\r?\n[^]*?\r?\n`{3}/g, block => block.includes('TOC ') ? '' : block);
+      for (const f of files) {
+        if (/^qy-diagram-\d+\.png$/.test(f.name)) {
+          const uri = 'data:image/png;base64,' + Buffer.from(f.data).toString('base64');
+          text = text.replaceAll('![](' + f.name + ')', '![](' + uri + ')');
+        }
+      }
+      if (options.bibliography === 'qy-references.bib') {
+        flags.push('--bibliography');
+        if (options.csl) flags.push('--csl', path.resolve(options.csl));
+      } else if (options.citeproc && record.path) {
+        const bib = /^---\r?\n[^]*?^bibliography:\s*["']?([^"'\r\n]+?\.bib)["']?\s*$/m.exec(text)?.[1];
+        if (bib && text.startsWith('---')) {
+          const root = await fs.realpath(path.dirname(record.path));
+          const file = await fs.realpath(path.resolve(root, bib));
+          if (!inside(root, file)) throw new Error('参考文献必须位于文档目录内。');
+          flags.push('--bib-file', file);
+          if (options.csl) flags.push('--csl', path.resolve(options.csl));
+        }
+      }
+      const result = await native.convert({source:text, from:'md', to:ext, files, flags, base:record.path ? path.dirname(record.path) : undefined});
+      if ((ext==='docx' && options.docxStyle) || (ext==='epub' && options.css)) {
+        const entries = pandocMarkdown.readZip(result.bytes);
+        for (const item of entries) {
+          if (item.name==='word/styles.xml') item.data = Buffer.from(pandocMarkdown.themeStyles(item.data.toString(),options.docxStyle));
+          if (ext==='epub' && item.name.endsWith('.css')) item.data = Buffer.from(item.data.toString()+'\n'+String(options.css).slice(0, 2000000));
+        }
+        const {makeZip}=await import('./ui/markdown/zip.mjs');
+        result.bytes=Buffer.from(await makeZip(entries));
+      }
+      await atomicWrite(target,result.bytes,expected);
+      return { path:target,warnings:result.warnings.slice(0,2000),engine:'rust' };
+    }
+    const pandoc = await pandocPath(custom);
     const reference = format === 'docx' ? await pandocMarkdown.referenceDocx(pandoc, options?.docxStyle && typeof options.docxStyle === 'object' ? options.docxStyle : {}) : null;
     const target = await saveDialog(record, ext, '导出为 ' + ext.toUpperCase()); if (!target) return null;
     const { bytes, warnings } = await pandocMarkdown.exportDocument(pandoc, { format, text, cwd: record.path ? path.dirname(record.path) : undefined, files, toc: options?.toc === true, smart: options?.smart === true, reference, css: typeof options?.css === 'string' ? options.css.slice(0, 2e6) : '', citeproc: options?.citeproc === true, bibliography: typeof options?.bibliography === 'string' ? options.bibliography : '', csl: typeof options?.csl === 'string' ? options.csl.trim() : '' });
@@ -149,15 +201,19 @@ function register(ctx) {
   // Rich paste: clipboard HTML (Word, web) → Markdown via the bundled Pandoc.
   handle('markdown-paste-html', async (html, custom) => {
     if (typeof html !== 'string' || html.length > 8e6) throw new Error('剪贴板内容过大。');
+    if (native.only || (!custom && await native.capabilities())) return native.paste(html);
     return require('./pandoc-markdown.cjs').pandocHtmlToMarkdown(await pandocPath(custom), html);
   });
   handle('markdown-pandoc-import', async custom => {
-    const pandoc = await pandocPath(custom);
-    const exts = Object.keys(tools.PANDOC_SOURCES).map(e => e.slice(1));
+    const caps = await native.capabilities();
+    const legacy = native.only ? [] : Object.keys(tools.PANDOC_SOURCES).map(e => e.slice(1));
+    const exts = [...new Set([...legacy,...(caps?.inputs || [])])].filter(e=>!['md','markdown','mkd','mdown','mdwn','mkdn','commonmark','gfm'].includes(e));
     const result = await dialog.showOpenDialog(win(), { title: T('导入'), filters: [{ name: T('可导入的文档'), extensions: exts }], properties: ['openFile'] });
     if (result.canceled) return null;
     const file = result.filePaths[0];
-    const text = await tools.pandocImport(pandoc, file, { mediaDir: path.join(path.dirname(file), path.parse(file).name + '.assets') });
+    const ext = native.format(file);
+    const useRust = native.only || (caps?.inputs.includes(ext) && (!custom || !legacy.includes(ext)));
+    const text = useRust ? (await native.convert({file,to:'md'})).bytes.toString('utf8') : await tools.pandocImport(await pandocPath(custom), file, { mediaDir: path.join(path.dirname(file), path.parse(file).name + '.assets') });
     return { text, name: path.parse(file).name + '.md' };
   });
 

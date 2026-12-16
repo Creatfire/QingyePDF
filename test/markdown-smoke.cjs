@@ -9,7 +9,7 @@ const { dialog } = require('electron');
 const PNG = Buffer.from('89504e470d0a1a0a0000000d4948445200000001000000010806000000' + '1f15c4890000000d4944415478da63f8cfc0f01f0005000201a7b3d3a50000000049454e44ae426082', 'hex');
 
 exports.run = async ({ window, openFiles, output, recoveryFolder }) => {
-  window.webContents.on('console-message', event => { if (event.level === 'error') console.error('RENDERER:', event.message); });
+  window.webContents.on('console-message', event => { if (event.level === 'error') console.error('RENDERER:', event.sourceId, event.lineNumber, event.message); });
   const run = code => window.webContents.executeJavaScript(code, true);
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   const until = async (code, ms = 5000) => { const end = Date.now() + ms; while (Date.now() < end) { if (await run(code)) return true; await wait(80); } throw new Error('Timed out: ' + code); };

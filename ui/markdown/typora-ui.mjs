@@ -315,9 +315,10 @@ export function createTypora(deps) {
     if (viaPandoc) {
       const p = await api.mdPandocInfo(prefs.get('pandocPath'));
       if (!p.found && isPandocFormat(fmt)) { await message('转换引擎不可用', '文档转换引擎缺失，请重新解压青页便携版。'); return; }
-      if (p.found) {
+      if (p.found || prefs.get('docxEngine') === 'rust') {
         const theme = prefs.get('theme') && prefs.get('theme') !== 'custom' ? prefs.get('theme') : 'qingye';
         const job = await preparePandocJob(text, { format: fmt, prefs: prefs.values, theme });
+        job.options.rust = !!p.native || prefs.get('docxEngine') === 'rust';
         const r = await api.mdPandocExport(s.id, fmt, job.text, prefs.get('pandocPath'), job.options);
         status(r ? '已导出到 ' + r.path : '已取消导出'); return;
       }

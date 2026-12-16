@@ -11,7 +11,7 @@ function register(ctx) {
   const preferences=ctx.preferences||{},persist=ctx.persist|| (async()=>{});
   handle('converter-presets',()=>[...builtinPresets,...(Array.isArray(preferences.converterPresets)?preferences.converterPresets:[])]);
   handle('converter-save-preset',async value=>{
-    const preset=validatePreset(value);const info=await engine.describe();
+    const preset=validatePreset(value);const info=await engine.centerInfo();
     if(!['auto',...info.readers].includes(preset.from)||![...info.writers,'pdf-chromium','pdf','custom'].includes(preset.to))throw new Error('预设格式不受当前引擎支持。');
     const items=Array.isArray(preferences.converterPresets)?preferences.converterPresets:[];
     const existing=items.find(p=>p.name===preset.name);
@@ -21,9 +21,9 @@ function register(ctx) {
   handle('converter-delete-preset',async id=>{preferences.converterPresets=(preferences.converterPresets||[]).filter(p=>p.id!==id);await persist();return true;});
   const select = (file, kind) => { const token = randomUUID(); selections.set(token, { file, kind }); return { token, path: file, name: path.basename(file) }; };
   const lookup = (token, kind) => { const value = selections.get(token); if (!value || value.kind !== kind) throw new Error('文件选择已失效，请重新选择。'); return value.file; };
-  handle('converter-info', () => engine.describe());
+  handle('converter-info', () => engine.centerInfo());
   handle('converter-extensions', async format => {
-    const info = await engine.describe(); if (typeof format !== 'string' || !info.readers.includes(format.split(/[+-]/)[0])) throw new Error('输入格式无效。');
+    const info = await engine.centerInfo(); if (typeof format !== 'string' || !info.readers.includes(format.split(/[+-]/)[0])) throw new Error('输入格式无效。');
     return (await engine.run(info.path, ['--list-extensions=' + format], { timeout: 15000 })).stdout.toString('utf8');
   });
   handle('converter-pick-inputs', async () => {
@@ -32,7 +32,7 @@ function register(ctx) {
     return chosen.filePaths.map(file => select(file, 'input'));
   });
   handle('converter-pick-output', async (to, first) => {
-    const info = await engine.describe(); if (typeof to !== 'string' || (!info.writers.includes(to) && !['pdf-chromium', 'pdf', 'custom'].includes(to))) throw new Error('输出格式无效。');
+    const info = await engine.centerInfo(); if (typeof to !== 'string' || (!info.writers.includes(to) && !['pdf-chromium', 'pdf', 'custom'].includes(to))) throw new Error('输出格式无效。');
     const file = first ? lookup(first, 'input') : null, ext = engine.extension(to);
     const result = await dialog.showSaveDialog(getWindow(), { title: T('选择转换输出'), defaultPath: path.join(file ? path.dirname(file) : app.getPath('documents'), (file ? path.parse(file).name : 'converted') + '-converted.' + ext), filters: [{ name: ext.toUpperCase(), extensions: [ext] }, { name: T('所有文件'), extensions: ['*'] }] });
     return result.canceled ? null : select(result.filePath, 'output');

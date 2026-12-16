@@ -364,6 +364,12 @@ export function createMarkdownHost({ api, guard, status, message, onChange, addD
 
   // ——— Printing ———
   async function print(s) {
+    if (api.printMarkdown) {
+      const { buildExport } = await import('./export.mjs');
+      const { html } = await buildExport('pdf', { text: s.editor.text, name: s.name,
+        katexCss: await api.mdKatexCss(), resolveAsset: src => api.markdownAsset(s.id, src) });
+      return api.printMarkdown(html);
+    }
     const { renderDocumentHtml, sanitize } = await import('./parser.mjs');
     const frame = document.createElement('iframe');
     frame.className = 'mdPrintFrame'; frame.setAttribute('aria-hidden', 'true');
