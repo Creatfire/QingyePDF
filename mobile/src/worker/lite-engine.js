@@ -10,7 +10,9 @@ async function image(bytes) {
     const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
     canvas.getContext('2d').drawImage(bitmap, 0, 0);
     return new Uint8Array(await (await canvas.convertToBlob()).arrayBuffer());
-  } finally { bitmap.close(); }
+  } finally {
+    bitmap.close();
+  }
 }
 
 export async function processJob({ input, inputName, request, inputs = [], assets = [] }) {
@@ -19,12 +21,20 @@ export async function processJob({ input, inputName, request, inputs = [], asset
   delete safe.asset;
   try {
     fs.writeFileSync(name, request.action === 'import' ? await image(input) : input);
-    if (assets[0]) fs.writeFileSync(safe.asset = '/asset', await image(assets[0].bytes));
+    if (assets[0]) {
+      safe.asset = '/asset';
+      fs.writeFileSync(safe.asset, await image(assets[0].bytes));
+    }
     for (const [i, bytes] of inputs.entries()) {
       safe.inputs.push('/merge-' + i);
       fs.writeFileSync(safe.inputs[i], bytes);
     }
     const result = await run({ input: name, output: '/out', request: safe });
-    return { ...result, files: result.files.map(name => ({ name, bytes: fs.readFileSync('/out/' + name) })) };
-  } finally { files.clear(); }
+    return {
+      ...result,
+      files: result.files.map((name) => ({ name, bytes: fs.readFileSync('/out/' + name) })),
+    };
+  } finally {
+    files.clear();
+  }
 }

@@ -66,19 +66,25 @@ const version = 'node-v22.24.0-' + platform,
 const expected = checksums[platform];
 fs.mkdirSync(target + '/runtime', { recursive: true });
 if (!fs.existsSync(archive) || hash(archive) !== expected)
-  run(
-    'curl',
-    '-fLsS',
-    '--retry',
-    '2',
-    'https://nodejs.org/dist/v22.24.0/' + version + suffix,
-    '-o',
-    archive,
-  );
+  run('curl', '-fLsS', '--retry', '2', 'https://nodejs.org/dist/v22.24.0/' + version + suffix, '-o', archive);
 if (hash(archive) !== expected) throw Error('Node archive verification failed');
+const nativeDir = target + '/windows-helper';
+if (win) {
+  fs.rmSync(nativeDir, { recursive: true, force: true });
+  run('dotnet', 'build', 'src-tauri/windows/native.csproj', '-c', 'Release', '-o', path.resolve(nativeDir));
+}
 run('cargo', 'build', '--release', '--locked', '--manifest-path', 'rust/qingye-convert/Cargo.toml');
 const engine = 'rust/qingye-convert/target/release/qingye-convert' + (win ? '.exe' : '');
-run('tar', '-xf', archive, '--strip-components', win ? '1' : '2', '-C', target + '/runtime', version + (win ? '/node.exe' : '/bin/node'));
+run(
+  'tar',
+  '-xf',
+  archive,
+  '--strip-components',
+  win ? '1' : '2',
+  '-C',
+  target + '/runtime',
+  version + (win ? '/node.exe' : '/bin/node'),
+);
 const zlib = require('node:zlib');
 const packed = { node: target + (win ? '/runtime/node.exe' : '/runtime/node'), 'qingye-convert': engine };
 for (const [name, file] of Object.entries(packed)) {
@@ -122,13 +128,15 @@ put(
 );
 put(
   web + '/ui/bridge.js',
-  read('src-tauri/bridge.js').replace("platform: 'darwin'", "platform: '" + process.platform + "'").replace(
-    '/* PRELOAD */',
-    () =>
-      '(contextBridge,ipcRenderer,webUtils,process)=>{' +
-      read('preload.cjs').split('\n').slice(1).join('\n') +
-      '}',
-  ),
+  read('src-tauri/bridge.js')
+    .replace("platform: 'darwin'", "platform: '" + process.platform + "'")
+    .replace(
+      '/* PRELOAD */',
+      () =>
+        '(contextBridge,ipcRenderer,webUtils,process)=>{' +
+        read('preload.cjs').split('\n').slice(1).join('\n') +
+        '}',
+    ),
 );
 run('cargo', 'build', '--release', '--locked', '--manifest-path', 'src-tauri/Cargo.toml');
 fs.rmSync(app, { recursive: true, force: true });
@@ -161,13 +169,13 @@ for (const f of [
   copy(f, svc + '/' + f);
 copy('LICENSE', res + '/LICENSE-QingyePDF');
 if (win) {
-  run('dotnet', 'build', 'src-tauri/windows/native.csproj', '-c', 'Release', '-o', path.resolve(res));
+  copy(nativeDir, res, (file) => !/\.(xml|pdb)$/i.test(file));
 } else {
-run('swiftc', '-O', 'src-tauri/native.swift', '-o', res + '/native');
-run('sips', '-s', 'format', 'icns', 'build/icons/icon-256.png', '--out', res + '/icon.icns');
-put(
-  app + '/Contents/Info.plist',
-  `<?xml version="1.0" encoding="UTF-8"?>
+  run('swiftc', '-O', 'src-tauri/native.swift', '-o', res + '/native');
+  run('sips', '-s', 'format', 'icns', 'build/icons/icon-256.png', '--out', res + '/icon.icns');
+  put(
+    app + '/Contents/Info.plist',
+    `<?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
 <key>CFBundleName</key><string>QingyePDF</string>
 <key>CFBundleExecutable</key><string>QingyePDF</string>
@@ -179,10 +187,10 @@ put(
 <key>NSHighResolutionCapable</key><true/>
 <key>CFBundleDocumentTypes</key><array><dict><key>CFBundleTypeRole</key><string>Editor</string><key>LSHandlerRank</key><string>Alternate</string><key>CFBundleTypeExtensions</key><array>${['pdf', 'md', 'markdown', 'docx', 'xlsx', 'pptx', 'doc', 'ppt', 'xls', 'odt', 'ods', 'odp', 'rtf'].map((e) => '<string>' + e + '</string>').join('')}</array></dict></array>
 </dict></plist>`,
-);
-run('codesign', '--force', '--sign', '-', app);
+  );
+  run('codesign', '--force', '--sign', '-', app);
 }
-const bytes = fs.readdirSync(app, {recursive:true}).reduce((total, f) => {
+const bytes = fs.readdirSync(app, { recursive: true }).reduce((total, f) => {
   const stat = fs.lstatSync(path.join(app, f));
   return total + (stat.isFile() ? stat.size : 0);
 }, 0);

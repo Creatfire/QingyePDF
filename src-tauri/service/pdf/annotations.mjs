@@ -56,7 +56,9 @@ function normalize(doc, a) {
         ' rg 1 0 0 1 0 ' +
         (h - (i + 1) * size).toFixed(3) +
         ' Tm <' +
-        Array.from(line, ch => face.encodeCharacter(ch.codePointAt(0)).toString(16).padStart(4, '0')).join('') +
+        Array.from(line, (ch) => face.encodeCharacter(ch.codePointAt(0)).toString(16).padStart(4, '0')).join(
+          '',
+        ) +
         '> Tj ET',
     )
     .join('\n');

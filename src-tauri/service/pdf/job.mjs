@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Standalone PDF daemon. Only the main process supplies job paths.
+// Shared PDF operations. Each host supplies its own job filesystem and converter.
 import fs from 'node:fs';
 import path from 'node:path';
 import { check, open, save, inspect, pages, rect } from './core.mjs';

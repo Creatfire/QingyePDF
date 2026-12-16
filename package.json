@@ -11,6 +11,8 @@
   },
   "scripts": {
     "smoke:tauri": "node scripts/smoke-tauri.cjs",
+    "start:lite": "node scripts/start-desktop.cjs --lite",
+    "package:lite": "npm run preview:tauri && npm run smoke:tauri && node scripts/package-lite.cjs",
     "preview:tauri": "node scripts/build-tauri.cjs",
     "preview:rust": "node scripts/build-rust-preview.cjs",
     "build:rust": "cargo build --manifest-path rust/qingye-convert/Cargo.toml --release --locked",

@@ -9,7 +9,9 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 3000
         versionName "0.30.0"
+        manifestPlaceholders = [qingyeLabel: "@string/app_name"]
         if (project.hasProperty("qingyeLite")) {
+            manifestPlaceholders = [qingyeLabel: "青页 PDF Lite"]
             applicationIdSuffix ".lite"
             versionNameSuffix "-lite"
         }

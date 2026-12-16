@@ -4,10 +4,16 @@ const fs = require('node:fs');
 const { spawnSync } = require('node:child_process');
 const args = process.argv.slice(2);
 const root = path.resolve(__dirname, '..');
-const tauri = process.platform === 'darwin' && process.arch === 'arm64';
+const tauri = (process.platform === 'darwin' && process.arch === 'arm64') || args[0] === '--lite';
+if (args[0] === '--lite') args.shift();
 let exe;
 if (tauri) {
-  exe = path.join(root, 'dist/tauri/mac-arm64/QingyePDF.app/Contents/MacOS/QingyePDF');
+  exe = path.join(
+    root,
+    process.platform === 'win32'
+      ? 'dist/tauri/win-x64/QingyePDF.exe'
+      : 'dist/tauri/mac-' + process.arch + '/QingyePDF.app/Contents/MacOS/QingyePDF',
+  );
   if (!fs.existsSync(exe)) require('./build-tauri.cjs');
 } else {
   exe = require('electron');

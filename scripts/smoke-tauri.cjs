@@ -6,10 +6,15 @@ const fs = require('node:fs'),
 const { execFileSync, spawnSync } = require('node:child_process');
 const win = process.platform === 'win32';
 const root = path.resolve(__dirname, '..'),
-  app = win ? path.join(root, 'dist/tauri/win-x64') : path.join(root, 'dist/tauri/mac-' + process.arch + '/QingyePDF.app');
+  app = win
+    ? path.join(root, 'dist/tauri/win-x64')
+    : path.join(root, 'dist/tauri/mac-' + process.arch + '/QingyePDF.app');
 const run = fs.mkdtempSync(path.join(root, 'dist/tauri/check-'));
-const kb = win ? 0 : parseInt(execFileSync('du', ['-Ask', app], { encoding: 'utf8' }));
-assert.ok(kb * 1024 < 200000000);
+const size = fs.readdirSync(app, { recursive: true }).reduce((total, name) => {
+  const stat = fs.lstatSync(path.join(app, name));
+  return total + (stat.isFile() ? stat.size : 0);
+}, 0);
+assert.ok(size > 10000000 && size < 100000000);
 if (!win) execFileSync('codesign', ['--verify', '--strict', app]);
 const res = win ? app : path.join(app, 'Contents/Resources');
 for (const name of ['pandoc', 'libreoffice', 'app.asar', '../Frameworks/Electron Framework.framework'])
@@ -64,7 +69,12 @@ for (const entry of fs.readdirSync(app, { recursive: true }))
     /(?:^|\/)(?:backend|ocr|QingyeWorker|(?:lib)?python[^/]*|tesseract)(?:\/|$)|\.py[co]?$|\.traineddata$/i,
   );
 if (win) {
-  console.log('Verified WebView2 smoke, PDF/PNG/Word outputs', folder);
+  const helper = path.join(res, 'native.exe');
+  const secret = Buffer.from('青页-加密测试');
+  const encrypted = execFileSync(helper, ['encrypt'], { input: secret });
+  assert.notDeepEqual(encrypted, secret);
+  assert.deepEqual(execFileSync(helper, ['decrypt'], { input: encrypted }), secret);
+  console.log('Verified WebView2 smoke, DPAPI, PDF/PNG/Word outputs', size, 'bytes', folder);
   return;
 }
 const bin = fs.mkdtempSync(path.join(run, 'bin-'));
@@ -92,4 +102,4 @@ try {
 } finally {
   fs.rmSync(bin, { recursive: true, force: true });
 }
-console.log('Verified', kb * 1024, 'bytes', folder);
+console.log('Verified', size, 'bytes', folder);

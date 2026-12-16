@@ -30,6 +30,13 @@ jobs:
         run: npm run preview:tauri
       - name: Verify desktop
         run: npm run smoke:tauri
+      - name: Prepare Windows installer compiler
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (!(Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup --yes --no-progress
+          }
       - name: Package
         run: node scripts/package-lite.cjs
       - uses: actions/upload-artifact@v4

@@ -12,6 +12,7 @@
     "apk": "npm run sync && cd android && ./gradlew assembleDebug",
     "test": "node --test test/unit.test.mjs",
     "test:e2e": "node --test test/e2e.test.mjs test/native.test.mjs test/touch012.test.mjs",
+    "apk:lite": "npm run build:lite && cap sync android && cd android && bash gradlew :app:assembleDebug -PqingyeLite && node ../../scripts/package-lite.cjs --android",
     "build:lite": "node scripts/build-web.mjs --lite"
   },
   "dependencies": {

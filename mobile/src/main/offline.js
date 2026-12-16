@@ -1,5 +1,4 @@
-// Mobile counterpart of offline.cjs: the PyMuPDF worker process is replaced by a Web Worker that
-// runs the same backend/worker.py in Pyodide (CPython + PyMuPDF as WebAssembly). Same contract: runOffline({bytes, request, ...}) → {data, note, unchanged, files}.
+// The standard and Lite workers implement the same serialized PDF job protocol.
 import { pdfBytes } from './core.js';
 
 const actions = new Set(['normalize-annotations','inspect','notes-export','scan','sharpen','ocr-layer','export','encrypt','decrypt','organize','outline','compress','flatten','ocr','redact','text','stamp','image','page-stamp','number','watermark','shape','annotation','form','crop','import','compare']);

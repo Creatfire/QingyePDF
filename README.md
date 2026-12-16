@@ -29,6 +29,10 @@
 
 功能细节和已知限制见 [功能范围](docs/features/FEATURES.md)，具体操作见 [使用手册](docs/guide/USER-GUIDE.md)。
 
+## 轻量版试用
+
+[Lite 测试构建](https://github.com/Creatfire/QingyePDF/actions/workflows/lite.yml)单独提供 Mac、Windows 和安卓安装文件。桌面版使用系统 WebView 和 Rust 转换程序，安卓版保留本地 OCR 与 Pandoc，三端共用 MuPDF 引擎。测试包的签名、数据目录、格式限制及构建步骤见[轻量版说明](src-tauri/README.md)。
+
 ## 下载与使用
 
 在 [v0.30.0 下载页](https://github.com/Creatfire/QingyePDF/releases/tag/v0.30.0) 展开 **Assets**，按文件名末尾选择。
