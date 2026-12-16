@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "world": "precision-drafting",
+  "surface": "home-split-workbench",
+  "mode": "operate",
+  "seeds": {
+    "direction": "seed:ecb6b1e33843abc7",
+    "surface": "seed:efd6694adf5f316a"
+  },
+  "tokens": {
+    "color": {
+      "light": {
+        "bg": "#f1f5f2",
+        "titlebar": "#e9efeb",
+        "surface": "#fcfdfc",
+        "surface2": "#f7faf8",
+        "surface3": "#edf2ef",
+        "viewerBg": "#e5ebe7",
+        "line": "#dfe7e2",
+        "lineStrong": "#c8d5ce",
+        "ink": "#142019",
+        "ink2": "#2f4038",
+        "muted": "#56685f",
+        "accent": "#1d7a57",
+        "accentSoft": "#e1f1e8",
+        "active": "#dcebe2"
+      },
+      "dark": {
+        "bg": "#111a16",
+        "titlebar": "#0e1512",
+        "surface": "#16211c",
+        "surface2": "#1a2621",
+        "surface3": "#1f2d27",
+        "viewerBg": "#0b120f",
+        "line": "#26362e",
+        "lineStrong": "#33483d",
+        "ink": "#e4eee8",
+        "ink2": "#c0cfc7",
+        "muted": "#94a89e",
+        "accent": "#5ccb98",
+        "accentSoft": "#1a3629",
+        "active": "#28392f"
+      }
+    },
+    "chrome": {
+      "titlebarH": "36px",
+      "railW": "48px",
+      "appbarH": "38px",
+      "navW": "272px",
+      "statusH": "24px",
+      "homeAsideW": "380px"
+    },
+    "radius": {
+      "sm": "5px",
+      "md": "6px",
+      "lg": "8px",
+      "xl": "12px"
+    },
+    "type": {
+      "xs": "11px",
+      "sm": "12px",
+      "md": "13px",
+      "lg": "14px",
+      "h": "16px",
+      "xl": "20px"
+    }
+  }
+}

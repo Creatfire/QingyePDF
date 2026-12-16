@@ -31,11 +31,11 @@
 
 /* Annotation tool settings: shown as a floating card at the top-right of the page area */
 #toolbarContainer .editorParamsToolbar:not(.hidden), #editorCommentsSidebar:not(.hidden) { visibility:visible; pointer-events:auto; }
-#toolbarContainer .editorParamsToolbar { position:fixed !important; inset:14px 14px auto auto !important; border-radius:14px !important; border:1px solid var(--q-line) !important; background:var(--q-surface) !important; box-shadow:0 18px 48px rgb(12 36 26 / .22), 0 3px 10px rgb(12 36 26 / .08) !important; padding:6px 4px !important; animation:q-pop .18s cubic-bezier(.2,.7,.2,1); }
+#toolbarContainer .editorParamsToolbar { position:fixed !important; inset:12px 12px auto auto !important; border-radius:8px !important; border:1px solid var(--q-line) !important; background:var(--q-surface) !important; box-shadow:0 8px 24px rgb(12 36 26 / .14), 0 1px 4px rgb(12 36 26 / .06) !important; padding:6px 4px !important; animation:q-pop .16s cubic-bezier(.2,.7,.2,1); }
 #toolbarContainer .editorParamsToolbar::before, #toolbarContainer .editorParamsToolbar::after { display:none !important; }
 #toolbarContainer .editorParamsToolbar :is(label, .editorParamsLabel) { color:var(--q-ink); }
 #toolbarContainer .editorParamsToolbar input[type="range"], #toolbarContainer .editorParamsToolbar input[type="color"] { accent-color:var(--q-accent); }
-#editorCommentsSidebar { top:14px !important; border-radius:14px; border:1px solid var(--q-line); box-shadow:0 18px 48px rgb(12 36 26 / .2); }
+#editorCommentsSidebar { top:12px !important; border-radius:8px; border:1px solid var(--q-line); box-shadow:0 8px 24px rgb(12 36 26 / .14); }
 
 /* Pages */
 .pdfViewer { padding-block:8px 72px; }
@@ -61,8 +61,8 @@
 
 @media print { #viewer .page { clip-path:none!important; filter:none!important; }#viewer .page>.canvasWrapper,#viewer .page>.drawLayer,#viewer .page>.annotationLayer,#viewer .page>.annotationEditorLayer {filter:none!important;} .originalImageOverlay {display:none!important;} }
 @media screen {
-  .pdfViewer .page > .canvasWrapper { box-shadow:0 1px 2px rgb(16 40 28 / .10), 0 8px 26px rgb(16 40 28 / .13); border-radius:2px; }
-  :root[style*="color-scheme: dark"] .pdfViewer .page > .canvasWrapper { box-shadow:0 1px 2px rgb(0 0 0 / .4), 0 10px 30px rgb(0 0 0 / .45); }
+  .pdfViewer .page > .canvasWrapper { box-shadow:0 1px 3px rgb(16 40 28 / .08), 0 8px 24px rgb(16 40 28 / .09); border-radius:2px; }
+  :root[style*="color-scheme: dark"] .pdfViewer .page > .canvasWrapper { box-shadow:0 1px 3px rgb(0 0 0 / .35), 0 8px 26px rgb(0 0 0 / .4); }
   #viewerContainer { scrollbar-width:thin; scrollbar-color:light-dark(#c8d5ce, #33483d) transparent; }
 }
 @keyframes q-pop { from { opacity:0; transform:translateY(-4px) scale(.98); } }
