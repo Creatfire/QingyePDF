@@ -82,67 +82,76 @@
     <section id="home" class="home" aria-label="首页">
       <div class="homeContent">
         <header class="homeHero">
-          <div class="homeGreetingBox">
-            <p id="homeDate" class="homeDate"></p>
-            <h1 class="homeTitle"><span id="greeting">下午好，</span><em>接着读</em><span>吧。</span></h1>
-          </div>
           <div class="homeOmni" role="search">
             <div class="omniBox" data-icon="search">
               <input id="homeOmniInput" type="text" placeholder="打开文件、搜索全文，或输入命令…" aria-label="打开文件、搜索全文，或输入命令" role="combobox" aria-expanded="false" aria-controls="homeOmniList" aria-autocomplete="list" autocomplete="off" spellcheck="false">
               <kbd class="omniKey">Ctrl+K</kbd>
-              <button id="welcomeOpen" class="primary omniOpen" type="button" title="打开 PDF、Markdown、Word、Excel 或 PowerPoint 文档 · Ctrl+O"><strong>打开</strong></button>
             </div>
             <div id="homeOmniList" class="omniList" role="listbox" aria-label="搜索结果" hidden></div>
-            <p class="omniHints"><span><kbd>Ctrl+O</kbd> 打开</span><span><kbd>/</kbd> 输入命令</span><span>拖文件进窗口</span><button id="newMarkdownButton" class="omniLink" type="button">＋ 新建笔记</button><span id="homeRestoreSlot"></span></p>
+          </div>
+          <div class="homeHeroActions">
+            <button id="welcomeOpen" class="primary omniOpen" type="button" title="打开 PDF、Markdown、Word、Excel 或 PowerPoint 文档 · Ctrl+O"><strong>打开文档</strong></button>
+            <button id="newMarkdownButton" class="omniLink" type="button">新建笔记</button>
+            <span id="homeRestoreSlot"></span>
+          </div>
+          <div class="homeGreetingBox">
+            <h1 class="homeTitle"><span id="greeting">下午好，</span><em>接着读</em><span>吧。</span></h1>
+            <p id="homeDate" class="homeDate"></p>
           </div>
         </header>
 
-        <section id="homeReading" class="readingCard" aria-labelledby="homeReadingTitle" hidden></section>
-        <section id="homeEmpty" class="readingCard homeEmpty" aria-labelledby="homeEmptyTitle" hidden>
-          <h2 id="homeEmptyTitle" class="readingTitle">从一份文档开始</h2>
-          <p class="readingFacts">这里会接着显示你读到的地方。文件只在这台电脑上处理。</p>
-          <div class="readingActions">
-            <button id="homeEmptyOpen" class="primary" type="button">打开文档</button>
-            <button id="homeEmptyNote" type="button">新建笔记</button>
-            <button id="exampleButton" type="button">打开示例</button>
-            <button id="markdownExampleButton" type="button">Markdown 示例</button>
-          </div>
-        </section>
+        <div class="homeBody">
+          <div class="homeMain">
+            <section id="homeReading" class="readingCard" aria-labelledby="homeReadingTitle" hidden></section>
+            <section id="homeEmpty" class="readingCard homeEmpty" aria-labelledby="homeEmptyTitle" hidden>
+              <h2 id="homeEmptyTitle" class="readingTitle">从一份文档开始</h2>
+              <p class="readingFacts">这里会接着显示你读到的地方。文件只在这台电脑上处理。</p>
+              <div class="readingActions">
+                <button id="homeEmptyOpen" class="primary" type="button">打开文档</button>
+                <button id="homeEmptyNote" type="button">新建笔记</button>
+                <button id="exampleButton" type="button">打开示例</button>
+                <button id="markdownExampleButton" type="button">Markdown 示例</button>
+              </div>
+            </section>
 
-        <section id="homeShelf" class="homeSection shelf" aria-labelledby="shelfTitle">
-          <div class="sectionHead">
-            <h2 id="shelfTitle">书架</h2>
-            <div id="shelfFilters" class="shelfFilters" role="group" aria-label="按合集筛选"></div>
-            <button id="shelfAll" class="sectionLink" type="button">全部文档</button>
+            <section id="homeShelf" class="homeSection shelf" aria-labelledby="shelfTitle">
+              <div class="sectionHead">
+                <h2 id="shelfTitle">书架</h2>
+                <div id="shelfFilters" class="shelfFilters" role="group" aria-label="按合集筛选"></div>
+                <button id="shelfAll" class="sectionLink" type="button">全部文档</button>
+              </div>
+              <div id="shelfBooks" class="shelfBooks"></div>
+              <p id="shelfEmpty" class="columnEmpty" hidden></p>
+            </section>
           </div>
-          <div id="shelfBooks" class="shelfBooks"></div>
-          <p id="shelfEmpty" class="columnEmpty" hidden></p>
-        </section>
 
-        <div class="homeColumns">
-          <section class="homeSection" aria-labelledby="homeNotesTitle">
-            <div class="sectionHead"><h2 id="homeNotesTitle">笔记</h2><button id="homeNotesAll" class="sectionLink" type="button" hidden></button></div>
-            <div id="homeNotes" class="columnList"></div>
-          </section>
-          <section class="homeSection" aria-labelledby="homeMarksTitle">
-            <div class="sectionHead"><h2 id="homeMarksTitle">摘录</h2><button id="homeMarksAll" class="sectionLink" type="button" hidden></button></div>
-            <div id="homeMarks" class="columnList"></div>
-          </section>
+          <aside class="homeAside" aria-label="常用工具">
+            <div class="homeColumns">
+              <section class="homeSection" aria-labelledby="homeNotesTitle">
+                <div class="sectionHead"><h2 id="homeNotesTitle">笔记</h2><button id="homeNotesAll" class="sectionLink" type="button" hidden></button></div>
+                <div id="homeNotes" class="columnList"></div>
+              </section>
+              <section class="homeSection" aria-labelledby="homeMarksTitle">
+                <div class="sectionHead"><h2 id="homeMarksTitle">摘录</h2><button id="homeMarksAll" class="sectionLink" type="button" hidden></button></div>
+                <div id="homeMarks" class="columnList"></div>
+              </section>
+            </div>
+
+            <div id="homeWorkspaces"></div>
+
+            <footer class="homeTools">
+              <div class="sectionHead"><h2 class="homeToolsTitle">常用工具</h2><span class="homeLocal">文件只在这台电脑上处理</span></div>
+              <div class="toolPills" role="group" aria-label="常用工具">
+                <button data-tool="organize" type="button">合并与拆分</button>
+                <button data-tool="pages" type="button">页面管理</button>
+                <button data-tool="compress" type="button">压缩</button>
+                <button data-tool="ocr" type="button">文字识别</button>
+                <button data-tool="export-office" type="button">导出为 Office</button>
+                <button data-tool="encrypt" type="button">加密</button>
+              </div>
+            </footer>
+          </aside>
         </div>
-
-        <div id="homeWorkspaces"></div>
-
-        <footer class="homeTools">
-          <div class="toolPills" role="group" aria-label="常用工具">
-            <button data-tool="organize" type="button">合并与拆分</button>
-            <button data-tool="pages" type="button">页面管理</button>
-            <button data-tool="compress" type="button">压缩</button>
-            <button data-tool="ocr" type="button">文字识别</button>
-            <button data-tool="export-office" type="button">导出为 Office</button>
-            <button data-tool="encrypt" type="button">加密</button>
-          </div>
-          <span class="homeLocal">文件只在这台电脑上处理</span>
-        </footer>
       </div>
       <div class="dropCue" aria-hidden="true"><span data-icon="drop"></span><strong>松开，开始阅读</strong><small>PDF 与 Markdown 文档将在新标签页中打开</small></div>
     </section>
